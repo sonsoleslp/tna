@@ -4,11 +4,45 @@
 #' model was built with, and if it cannot, how many sequences would be
 #' needed.
 #'
-#' Reliability measures ask whether an estimated network is reproducible under
-#' resampling. This asks a different question: whether the sample is large
-#' enough to estimate the transition matrix of this alphabet to a stated
-#' accuracy. The two can disagree, because a rank-correlation measure stays
-#' high while every probability is wrong in magnitude.
+#' @section What this adds, and what it does not:
+#'
+#' [reliability()] measures how far two halves of the same sample fall from
+#' each other, and [bootstrap()] how far resamples fall from the estimate.
+#' Both describe the sample in hand, and both are reported as scores.
+#' `maat()` fits how that distance changes with the number of sequences and
+#' with the size of the alphabet, and then inverts the fit. Its output is a
+#' sample size: how many sequences this coding scheme needs, or, read the
+#' other way, which coarser scheme the present sample could support.
+#'
+#' It does **not** improve on the measurement of the error in the model you
+#' already have. On simulated data with a known transition matrix, the 95th
+#' percentile of a bootstrap distribution already tracks the true error
+#' closely, and `maat()` does not better it. What it adds is an answer at a
+#' sample size you do not have, and a scale on which alphabets of different
+#' sizes can be compared.
+#'
+#' Nor does it speak to whether an alphabet is substantively right. A coarse
+#' alphabet is easy to estimate and may still be the wrong description of the
+#' data. Stability is not validity.
+#'
+#' @section Reading the result:
+#'
+#' `units_needed` is a point on a fitted curve, and should be read with the
+#' two columns beside it. The interval comes from the covariance of the fit.
+#' `extrapolation` says whether the answer lies inside the range of sample
+#' sizes actually resampled; an answer far above that range is an upper bound
+#' rather than an estimate, and the interval widens accordingly. The
+#' adequate-or-short verdict is the robust part, the number the fragile one.
+#'
+#' Three further cautions. The calibration to true error is fitted on
+#' simulated first-order chains, so on data departing from that assumption the
+#' constants are untested. Nesting has to be declared through `actor`: it
+#' cannot be inferred, and resampling at the wrong level yields a confident
+#' answer to the wrong question. And `target` is a total-variation distance,
+#' which is a magnitude, not a correlation: at `0.05` the strongest successor
+#' of a state is misidentified for roughly one state in sixteen, while the
+#' finer ordering of a state's successors is not reliable at any sample size
+#' these methods reach.
 #'
 #' The data requirement is governed not by the number of codes `K` but by an
 #' effective alphabet size
@@ -71,15 +105,28 @@
 #'   flag. The adequate/short verdict is robust; a number far outside the
 #'   range resampled is an upper bound rather than an estimate.
 #' @examples
-#' # Two alphabets over the same sequences
+#' # Two alphabets over the same sequences. The coarser one is the finer one
+#' # recoded: same data, fewer distinctions.
 #' fine <- tna(engagement)
-#' coarse <- tna(engagement, params = list(
-#'   recode = c(Active = "engaged", Average = "engaged",
-#'              Disengaged = "disengaged")
-#' ))
-#' \dontrun{
-#' maat(fine, coarse, iter = 100)
-#' }
+#'
+#' coarser <- as.data.frame(engagement)
+#' coarser[] <- lapply(
+#'   coarser,
+#'   function(x) ifelse(x == "Active", "engaged", "other")
+#' )
+#' coarse <- tna(coarser)
+#'
+#' # Small number of iterations for CRAN
+#' res <- maat(fine, coarse, iter = 50)
+#' res
+#'
+#' # The table carries the interval and the extrapolation flag
+#' res$table
+#'
+#' # Sequences nested in actors: resample whole actors, not single sequences
+#' # (here two sequences per actor, for illustration)
+#' actors <- rep(seq_len(nrow(engagement) / 2), each = 2)
+#' maat(fine, coarse, iter = 50, actor = actors)
 #'
 maat <- function(x, ...) {
   UseMethod("maat")
