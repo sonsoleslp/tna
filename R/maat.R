@@ -1,8 +1,9 @@
 #' Markov Alphabet Adequacy Test (MAAT)
 #'
 #' Tests whether a sample can support the granularity of the coding scheme a
-#' model was built with, and if it cannot, how many sequences would be
-#' needed.
+#' model was built with, and if it cannot, how far the scheme would have to be
+#' coarsened. The same relation also gives the sequences a given scheme would
+#' need, which is useful when data are still to be collected.
 #'
 #' @section What this adds, and what it does not:
 #'
@@ -10,9 +11,12 @@
 #' each other, and [bootstrap()] how far resamples fall from the estimate.
 #' Both describe the sample in hand, and both are reported as scores.
 #' `maat()` fits how that distance changes with the number of sequences and
-#' with the size of the alphabet, and then inverts the fit. Its output is a
-#' sample size: how many sequences this coding scheme needs, or, read the
-#' other way, which coarser scheme the present sample could support.
+#' with the size of the alphabet, and then inverts the fit. The inversion
+#' that usually matters is for the alphabet: a corpus is collected once, and
+#' the codebook is the part still open to revision. `d_supported` is the
+#' answer, the largest effective alphabet the sample in hand can carry.
+#' Solving instead for the sample size answers a design question, and is of
+#' use mainly before the data exist.
 #'
 #' It does **not** improve on the measurement of the error in the model you
 #' already have. On simulated data with a known transition matrix, the 95th
@@ -92,7 +96,8 @@
 #' @param calibrate A `logical` value. When `TRUE`, the default, the fitted
 #'   curve is calibrated to true estimation error. `FALSE` reports the
 #'   uncalibrated curve, which understates the requirement.
-#' @return A `tna_maat` object, which is a `list` with
+#' @return A `tna_maat` object, which is a `list` with `d_supported`, the
+#'   largest effective alphabet the sample can carry, and
 #'
 #'   * `table`: one row per model, with the number of states `k`, the
 #'     effective alphabet size `d`, the units available and needed, a 95%
@@ -100,6 +105,12 @@
 #'     the answer is an extrapolation beyond the sample sizes resampled.
 #'   * `curves`: the resampled distances the fit is based on.
 #'   * `coefficients`: the fitted exponents on units and on `d`.
+#'   * `d_supported`, `d_position`, `d_tested`: the largest effective alphabet
+#'     the sample supports, whether it falls inside the range of alphabets
+#'     given, and that range. Solving for the alphabet extrapolates exactly as
+#'     readily as solving for the sample size: a value outside `d_tested`
+#'     describes schemes that were never observed, and the coarsest scheme
+#'     measured is the floor below which the model is only guessing.
 #'
 #'   The sample sizes are read with their interval and their extrapolation
 #'   flag. The adequate/short verdict is robust; a number far outside the
@@ -285,6 +296,18 @@ maat_fit <- function(curves, target, calibrate, models, ks) {
     lo[i] <- exp(g - stats::qnorm(0.975) * se)
     hi[i] <- exp(g + stats::qnorm(0.975) * se)
   }
+  # The same relation solved for the alphabet instead of the sample. This is
+  # the answer that is usually actionable: the sample is what it is, but the
+  # codebook can be coarsened.
+  d_supported <- exp((log(target) - b0 - bu * log(n_total)) / bd)
+  d_tested <- range(curves$d)
+  d_position <- if (d_supported > d_tested[2L]) {
+    "above the alphabets given"
+  } else if (d_supported < d_tested[1L]) {
+    "below the alphabets given"
+  } else {
+    "within the alphabets given"
+  }
   tested <- range(curves$units)
   out <- data.frame(
     k = ks,
@@ -305,6 +328,9 @@ maat_fit <- function(curves, target, calibrate, models, ks) {
       table = out[order(out$k), ],
       curves = curves,
       coefficients = c(intercept = b0, units = bu, alphabet = bd),
+      d_supported = d_supported,
+      d_position = d_position,
+      d_tested = d_tested,
       target = target,
       calibrated = calibrate,
       units_tested = tested

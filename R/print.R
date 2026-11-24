@@ -615,12 +615,30 @@ print.tna_maat <- function(x, ...) {
     ))
   }
   cat(strrep("-", 68), "\n", sep = "")
+  n_have <- tab$units_available[1L]
+  ok <- tab$d <= x$d_supported
+  if (x$d_position == "above the alphabets given") {
+    cat(sprintf(
+      "These %d units carry every alphabet given (to D = %.2f); the ceiling\nlies above them and was not measured.\n",
+      n_have, x$d_tested[2L]
+    ))
+  } else if (x$d_position == "below the alphabets given") {
+    cat(sprintf(
+      "These %d units carry no alphabet given: the target needs D <= %.2f,\nbelow the coarsest measured (%.2f). Coarsening within this range\nwill not reach it.\n",
+      n_have, x$d_supported, x$d_tested[1L]
+    ))
+  } else {
+    cat(sprintf(
+      "These %d units carry an alphabet up to D = %.2f, which here means\nK = %s.\n",
+      n_have, x$d_supported, paste(tab$k[ok], collapse = ", ")
+    ))
+  }
   cat(sprintf(
     "Fitted on %d to %d units. Exponents: units %.2f, alphabet %.2f.\n",
     x$units_tested[1L], x$units_tested[2L],
     x$coefficients[["units"]], x$coefficients[["alphabet"]]
   ))
-  cat("A sample size far outside the range fitted is an upper bound,\n")
-  cat("not an estimate. Stability is not validity.\n\n")
+  cat("The sample sizes are upper bounds when far outside the range fitted.\n")
+  cat("Stability is not validity.\n\n")
   invisible(x)
 }
