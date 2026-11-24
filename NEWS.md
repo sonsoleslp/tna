@@ -1,3 +1,13 @@
+# tna (development version)
+
+  * Added `maat()`, the Markov Alphabet Adequacy Test, which asks whether a
+    sample can support the granularity of the coding scheme a model was built
+    with, and if it cannot, how many sequences would be needed. It fits the
+    error of the transition matrix against sample size and an effective
+    alphabet size `D` that generalises the state count, and reports the answer
+    with a 95% interval and a flag for extrapolation beyond the sample sizes
+    resampled.
+
 # tna 1.5.8
 
 * `permutation_test()`: comparing two models with scaled edge weights gives a

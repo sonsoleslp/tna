@@ -1,0 +1,260 @@
+#' Markov Alphabet Adequacy Test (MAAT)
+#'
+#' Tests whether a sample can support the granularity of the coding scheme a
+#' model was built with, and if it cannot, how many sequences would be
+#' needed.
+#'
+#' Reliability measures ask whether an estimated network is reproducible under
+#' resampling. This asks a different question: whether the sample is large
+#' enough to estimate the transition matrix of this alphabet to a stated
+#' accuracy. The two can disagree, because a rank-correlation measure stays
+#' high while every probability is wrong in magnitude.
+#'
+#' The data requirement is governed not by the number of codes `K` but by an
+#' effective alphabet size
+#' \deqn{D = \sum_i \sqrt{w_i} \sum_j \sqrt{p_{ij}(1 - p_{ij})},}
+#' where \eqn{w_i} is the share of transitions leaving state \eqn{i}. For a
+#' uniform, fully connected matrix \eqn{D = \sqrt{K(K-1)}}, but two schemes
+#' with the same `K` can differ severalfold in `D`, and so in the data they
+#' need. Because \eqn{D \le K}, using `K` is the conservative choice when `D`
+#' cannot be computed.
+#'
+#' Sequences are resampled without replacement at several retention fractions
+#' and each subsample compared with the full sample. Because that comparison
+#' is pinned to zero at full retention, only fractions of `0.4` and below are
+#' fitted, and the fit is calibrated to true estimation error with constants
+#' obtained from simulation against known truth.
+#'
+#' At least two models of different `K`, built from the same sequences, are
+#' required: the exponent on alphabet size is fitted within the data, not
+#' assumed.
+#'
+#' @export
+#' @family validation
+#' @param x A `tna` object at the finest alphabet.
+#' @param ... Further `tna` objects, giving the same sequences coded at
+#'   coarser alphabets. At least one is required, and the models must differ
+#'   in their number of states.
+#' @param target A `numeric` value giving the accuracy to reach: the 95th
+#'   percentile of the weighted total-variation distance between the estimated
+#'   and the reference transition matrix. The default is `0.05`. Every unit
+#'   count scales with it; the exponents do not.
+#' @param fractions A `numeric` vector of retention fractions to resample at.
+#'   The default is `c(0.1, 0.2, 0.3, 0.4)`. Values above `0.4` bend the curve
+#'   and are refused.
+#' @param iter An `integer` giving the number of resamples at each fraction.
+#'   The default is `300`.
+#' @param actor An optional actor identifier for sequences nested in actors,
+#'   as in [reliability()]: a vector with one identifier per sequence. When
+#'   given, whole actors are resampled rather than single sequences, and the
+#'   unit counts refer to actors. Transitions are never counted across the
+#'   boundary between two sequences.
+#' @param calibrate A `logical` value. When `TRUE`, the default, the fitted
+#'   curve is calibrated to true estimation error. `FALSE` reports the
+#'   uncalibrated curve, which understates the requirement.
+#' @return A `tna_maat` object, which is a `list` with
+#'
+#'   * `table`: one row per model, with the number of states `k`, the
+#'     effective alphabet size `d`, the units available and needed, a 95%
+#'     interval on the latter, whether the sample is `adequate`, and whether
+#'     the answer is an extrapolation beyond the sample sizes resampled.
+#'   * `curves`: the resampled distances the fit is based on.
+#'   * `coefficients`: the fitted exponents on units and on `d`.
+#'
+#'   The sample sizes are read with their interval and their extrapolation
+#'   flag. The adequate/short verdict is robust; a number far outside the
+#'   range resampled is an upper bound rather than an estimate.
+#' @examples
+#' # Two alphabets over the same sequences
+#' fine <- tna(engagement)
+#' coarse <- tna(engagement, params = list(
+#'   recode = c(Active = "engaged", Average = "engaged",
+#'              Disengaged = "disengaged")
+#' ))
+#' \dontrun{
+#' maat(fine, coarse, iter = 100)
+#' }
+#'
+maat <- function(x, ...) {
+  UseMethod("maat")
+}
+
+# Calibration of the case-dropping curve to true estimation error.
+# log q95_true = log q95_observed + c0 + c1 * log(units / units_total),
+# fitted on simulated data with a known transition matrix. The alphabet term
+# was not significant and is omitted.
+maat_calibration <- list(c0 = 0.3268, c1 = 0.1249)
+
+#' @export
+#' @rdname maat
+maat.tna <- function(x, ..., target = 0.05,
+                         fractions = c(0.1, 0.2, 0.3, 0.4),
+                         iter = 300L, actor = NULL, calibrate = TRUE) {
+  models <- c(list(x), list(...))
+  if (length(models) < 2L) {
+    stop_(
+      "{.fun maat} needs at least two models of different alphabets:
+       the exponent on alphabet size is fitted within the data."
+    )
+  }
+  for (m in models) {
+    check_class(m, "tna")
+    check_tna_seq(m)
+  }
+  check_values(iter, strict = TRUE)
+  check_flag(calibrate)
+  check_range(target, lower = 0.0, upper = 1.0, scalar = TRUE)
+  if (any(fractions > 0.4 + 1e-9) || any(fractions <= 0)) {
+    stop_(
+      "Argument {.arg fractions} must lie in (0, 0.4]: case dropping is
+       pinned to zero at full retention, so fractions near one bend
+       the curve."
+    )
+  }
+  n_seq <- vapply(models, function(m) nrow(m$data), integer(1L))
+  if (length(unique(n_seq)) > 1L) {
+    stop_(
+      "The models must be built from the same sequences, but they have
+       {.val {unique(n_seq)}} of them."
+    )
+  }
+  ks <- vapply(models, function(m) length(m$labels), integer(1L))
+  if (length(unique(ks)) < 2L) {
+    stop_(
+      "The models must differ in their number of states,
+       but all of them have {.val {ks[1L]}}."
+    )
+  }
+  unit <- if (is.null(actor)) seq_len(n_seq[1L]) else as.character(actor)
+  if (length(unit) != n_seq[1L]) {
+    stop_(
+      "Argument {.arg actor} must have one identifier per sequence
+       ({.val {n_seq[1L]}})."
+    )
+  }
+
+  counts <- lapply(models, function(m) maat_unit_counts(m, unit))
+  curves <- do.call(
+    rbind,
+    Map(function(cn, k) maat_curve(cn, k, fractions, iter),
+        counts, ks)
+  )
+  maat_fit(curves, target, calibrate, models, ks)
+}
+
+# Per-unit transition counts, flattened to k * k columns. A missing state
+# breaks the chain rather than bridging it, and transitions are never counted
+# across the boundary between two sequences of the same unit.
+maat_unit_counts <- function(model, unit) {
+  s <- model$data
+  k <- length(model$labels)
+  n <- nrow(s)
+  len <- ncol(s)
+  from <- as.vector(s[, -len, drop = FALSE])
+  to <- as.vector(s[, -1L, drop = FALSE])
+  who <- rep.int(seq_len(n), len - 1L)
+  ok <- !is.na(from) & !is.na(to)
+  per_seq <- matrix(
+    tabulate(((to[ok] - 1L) * k + from[ok] - 1L) * n + who[ok],
+             nbins = n * k * k),
+    nrow = n, ncol = k * k
+  )
+  list(units = rowsum(per_seq, unit, reorder = FALSE), k = k)
+}
+
+# Effective alphabet size of a transition count matrix.
+maat_d <- function(counts) {
+  rows <- rowSums(counts)
+  total <- sum(rows)
+  if (total == 0) {
+    return(NA_real_)
+  }
+  w <- rows / total
+  p <- counts / pmax(rows, 1)
+  sum(sqrt(w) * rowSums(sqrt(p * (1 - p))))
+}
+
+# Reference-weighted mean row-wise total variation. The pseudo-count total is
+# held constant per row rather than added per cell, so that shrinkage towards
+# the uniform distribution does not grow with the alphabet.
+maat_tv <- function(reference, estimate, alpha = 0.5) {
+  w <- rowSums(reference)
+  if (sum(w) == 0) {
+    return(NA_real_)
+  }
+  k <- ncol(reference)
+  smooth <- function(m) (m + alpha / k) / (rowSums(m) + alpha)
+  0.5 * sum(w * rowSums(abs(smooth(reference) - smooth(estimate)))) / sum(w)
+}
+
+# Case dropping: resample units without replacement and record the 95th
+# percentile of the distance to the full sample.
+maat_curve <- function(cn, k, fractions, iter) {
+  u <- cn$units
+  n_units <- nrow(u)
+  as_m <- function(v) matrix(v, k, k)
+  full <- as_m(colSums(u))
+  do.call(rbind, lapply(fractions, function(f) {
+    n <- max(2L, round(n_units * f))
+    d <- vapply(seq_len(iter), function(i) {
+      maat_tv(full, as_m(colSums(u[sample.int(n_units, n), , drop = FALSE])))
+    }, numeric(1L))
+    data.frame(
+      k = k, d = maat_d(full), units = n, units_total = n_units,
+      q95 = unname(stats::quantile(d, 0.95, na.rm = TRUE))
+    )
+  }))
+}
+
+# Fit log q95 on log units and log d, calibrate, and invert for the units
+# needed. The interval comes from the covariance of the fit by the delta
+# method, so it widens with the length of the extrapolation.
+maat_fit <- function(curves, target, calibrate, models, ks) {
+  fit <- stats::lm(log(q95) ~ log(units) + log(d), data = curves)
+  b <- stats::coef(fit)
+  b0 <- b[[1L]]
+  bu <- b[["log(units)"]]
+  bd <- b[["log(d)"]]
+  n_total <- curves$units_total[1L]
+  if (calibrate) {
+    b0 <- b0 + maat_calibration$c0 - maat_calibration$c1 * log(n_total)
+    bu <- bu + maat_calibration$c1
+  }
+  ds <- vapply(ks, function(k) curves$d[match(k, curves$k)], numeric(1L))
+  v <- stats::vcov(fit)
+  need <- lo <- hi <- numeric(length(ds))
+  for (i in seq_along(ds)) {
+    g <- (log(target) - b0 - bd * log(ds[i])) / bu
+    jac <- c(-1 / bu, -g / bu, -log(ds[i]) / bu)
+    se <- sqrt(max(0, drop(t(jac) %*% v %*% jac)))
+    need[i] <- exp(g)
+    lo[i] <- exp(g - stats::qnorm(0.975) * se)
+    hi[i] <- exp(g + stats::qnorm(0.975) * se)
+  }
+  tested <- range(curves$units)
+  out <- data.frame(
+    k = ks,
+    d = round(ds, 3),
+    units_available = n_total,
+    units_needed = round(need),
+    units_lower = round(lo),
+    units_upper = round(hi),
+    adequate = need <= n_total,
+    extrapolation = ifelse(
+      need > tested[2L], "above tested range",
+      ifelse(need < tested[1L], "below tested range", "within range")
+    ),
+    stringsAsFactors = FALSE
+  )
+  structure(
+    list(
+      table = out[order(out$k), ],
+      curves = curves,
+      coefficients = c(intercept = b0, units = bu, alphabet = bd),
+      target = target,
+      calibrated = calibrate,
+      units_tested = tested
+    ),
+    class = "tna_maat"
+  )
+}

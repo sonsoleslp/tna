@@ -589,3 +589,38 @@ print.group_tna_permutation <- function(x, ...) {
   print.listof(x, ...)
   invisible(x)
 }
+
+#' Print a Markov Alphabet Adequacy Test
+#'
+#' @export
+#' @family validation
+#' @param x A `tna_maat` object.
+#' @param ... Ignored.
+#' @return `x` invisibly.
+print.tna_maat <- function(x, ...) {
+  cat(sprintf(
+    "\nMarkov Alphabet Adequacy Test (target q95 <= %.3f, %s)\n",
+    x$target, ifelse(x$calibrated, "calibrated", "uncalibrated")
+  ))
+  cat(strrep("-", 68), "\n", sep = "")
+  tab <- x$table
+  for (i in seq_len(nrow(tab))) {
+    cat(sprintf(
+      "  K = %-3d D = %-6.2f  have %5d  need %5d [%d, %d]  %s%s\n",
+      tab$k[i], tab$d[i], tab$units_available[i], tab$units_needed[i],
+      tab$units_lower[i], tab$units_upper[i],
+      ifelse(tab$adequate[i], "ADEQUATE", "SHORT"),
+      ifelse(tab$extrapolation[i] == "within range", "",
+             paste0("  (", tab$extrapolation[i], ")"))
+    ))
+  }
+  cat(strrep("-", 68), "\n", sep = "")
+  cat(sprintf(
+    "Fitted on %d to %d units. Exponents: units %.2f, alphabet %.2f.\n",
+    x$units_tested[1L], x$units_tested[2L],
+    x$coefficients[["units"]], x$coefficients[["alphabet"]]
+  ))
+  cat("A sample size far outside the range fitted is an upper bound,\n")
+  cat("not an estimate. Stability is not validity.\n\n")
+  invisible(x)
+}
