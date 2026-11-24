@@ -45,10 +45,16 @@
 #' @param iter An `integer` giving the number of resamples at each fraction.
 #'   The default is `300`.
 #' @param actor An optional actor identifier for sequences nested in actors,
-#'   as in [reliability()]: a vector with one identifier per sequence. When
-#'   given, whole actors are resampled rather than single sequences, and the
-#'   unit counts refer to actors. Transitions are never counted across the
-#'   boundary between two sequences.
+#'   as in [reliability()] and [bootstrap()]: a `character` string naming a
+#'   non-sequence column of the data the model was built from, or a vector
+#'   with one identifier per sequence. When given, whole actors are resampled
+#'   rather than single sequences, and the units reported are actors.
+#'   Transitions are never counted across the boundary between two sequences,
+#'   whether or not they belong to the same actor.
+#'
+#'   The nesting has to be declared, because it cannot be inferred. Resampling
+#'   at the wrong level is not detectable from the resampled distances: it
+#'   gives a confident answer to the wrong question.
 #' @param calibrate A `logical` value. When `TRUE`, the default, the fitted
 #'   curve is calibrated to true estimation error. `FALSE` reports the
 #'   uncalibrated curve, which understates the requirement.
@@ -125,12 +131,13 @@ maat.tna <- function(x, ..., target = 0.05,
        but all of them have {.val {ks[1L]}}."
     )
   }
-  unit <- if (is.null(actor)) seq_len(n_seq[1L]) else as.character(actor)
-  if (length(unit) != n_seq[1L]) {
-    stop_(
-      "Argument {.arg actor} must have one identifier per sequence
-       ({.val {n_seq[1L]}})."
-    )
+  check_actor(actor)
+  unit <- if (is.null(actor)) {
+    seq_len(n_seq[1L])
+  } else {
+    # resolve a column name or a vector to one identifier per sequence, so
+    # that whole actors are resampled and the unit counts refer to actors
+    as.character(actor_ids(x, actor))
   }
 
   counts <- lapply(models, function(m) maat_unit_counts(m, unit))
