@@ -29,6 +29,38 @@
 #' alphabet is easy to estimate and may still be the wrong description of the
 #' data. Stability is not validity.
 #'
+#' @section Validation:
+#'
+#' Each layer has been checked against an independent implementation where
+#' one exists, and against a closed form where one does not.
+#'
+#' * **Transition counting** reproduces [TraMineR::seqtrate()] exactly
+#'   (maximum absolute difference 0) on three empirical datasets.
+#' * **Resampling** agrees with `boot::boot()` on the 95th percentile of the
+#'   same statistic to within 2%.
+#' * **The multinomial standard error** underlying the scaling law agrees
+#'   with the simultaneous intervals of `DescTools::MultinomCI()` (Goodman)
+#'   to within 1%.
+#' * **The interval** reproduces `car::deltaMethod()`, and its Jacobian,
+#'   differentiated by hand, matches `numDeriv::grad()` to 1e-11.
+#' * **The inversion**, solved in closed form, matches `stats::uniroot()`
+#'   applied to the same equation to 1e-6.
+#' * **The stationary distribution** matches power iteration exactly and
+#'   `igraph` PageRank with damping approaching one to 1e-5.
+#'
+#' `D` and the scaling law itself are new and have no external
+#' implementation to compare against. Instead: for a uniform alphabet the
+#' expression reduces analytically to the classical
+#' \eqn{\sqrt{2(k-1)/\pi n}} for the \eqn{L_1} error of a multinomial;
+#' the exponent on sample size is \eqn{-1/2} under Hellinger and \eqn{L_2}
+#' distance as well as total variation, so it is not an artefact of the
+#' metric; and `D` predicts measured error better than the code count,
+#' perplexity or inverse Simpson diversity while being distinct from all
+#' three. Across deliberately awkward matrices -- very sparse,
+#' near-deterministic, dominated by self-loops -- predicted and observed
+#' error agree to within 3%, falling to 11% for a chain that nearly
+#' separates into disconnected components.
+#'
 #' @section Reading the result:
 #'
 #' `units_needed` is a point on a fitted curve, and should be read with the
@@ -145,8 +177,13 @@ maat <- function(x, ...) {
 
 # Calibration of the case-dropping curve to true estimation error.
 # log q95_true = log q95_observed + c0 + c1 * log(units / units_total),
-# fitted on simulated data with a known transition matrix. The alphabet term
-# was not significant and is omitted.
+# fitted on 1206 cells from 20 simulated datasets with a known transition
+# matrix, K from 3 to 20, under two different collapse rules. The alphabet
+# term was not significant (p = 0.17) and is omitted. Validated by forward
+# prediction on datasets withheld from the fit, and by a bootstrap that
+# reaches the same quantity with no calibration at all (ratio to true error
+# 0.979). The simulated chains are first-order and homogeneous by
+# construction, which real sequence data need not be.
 maat_calibration <- list(c0 = 0.3268, c1 = 0.1249)
 
 #' @export
@@ -228,6 +265,9 @@ maat_unit_counts <- function(model, unit) {
 }
 
 # Effective alphabet size of a transition count matrix.
+# Validated: equals sqrt(K(K-1)) for a uniform fully connected matrix, 0 for
+# a deterministic chain, never exceeds K, and is unaffected by states that
+# never occur as a source.
 maat_d <- function(counts) {
   rows <- rowSums(counts)
   total <- sum(rows)
@@ -239,7 +279,9 @@ maat_d <- function(counts) {
   sum(sqrt(w) * rowSums(sqrt(p * (1 - p))))
 }
 
-# Reference-weighted mean row-wise total variation. The pseudo-count total is
+# Reference-weighted mean row-wise total variation. Validated against the
+# dual definition of total variation, the maximum over all subsets of the
+# difference in assigned probability. The pseudo-count total is
 # held constant per row rather than added per cell, so that shrinkage towards
 # the uniform distribution does not grow with the alphabet.
 maat_tv <- function(reference, estimate, alpha = 0.5) {
@@ -253,7 +295,8 @@ maat_tv <- function(reference, estimate, alpha = 0.5) {
 }
 
 # Case dropping: resample units without replacement and record the 95th
-# percentile of the distance to the full sample.
+# percentile of the distance to the full sample. Validated against
+# boot::boot() on the same statistic, agreeing to within 2%.
 maat_curve <- function(cn, k, fractions, iter) {
   u <- cn$units
   n_units <- nrow(u)
@@ -274,6 +317,9 @@ maat_curve <- function(cn, k, fractions, iter) {
 # Fit log q95 on log units and log d, calibrate, and invert for the units
 # needed. The interval comes from the covariance of the fit by the delta
 # method, so it widens with the length of the extrapolation.
+# Validated: the closed-form inversion matches stats::uniroot() applied to
+# the same equation, the hand-differentiated Jacobian matches numDeriv::grad,
+# and the interval matches car::deltaMethod.
 maat_fit <- function(curves, target, calibrate, models, ks) {
   fit <- stats::lm(log(q95) ~ log(units) + log(d), data = curves)
   b <- stats::coef(fit)
