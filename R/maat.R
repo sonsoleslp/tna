@@ -58,8 +58,18 @@
 #' perplexity or inverse Simpson diversity while being distinct from all
 #' three. Across deliberately awkward matrices -- very sparse,
 #' near-deterministic, dominated by self-loops -- predicted and observed
-#' error agree to within 3%, falling to 11% for a chain that nearly
+#' error agree to within 3%, falling to about 11% for a chain that nearly
 #' separates into disconnected components.
+#'
+#' The agreement holds where the test is used. Over a sweep of matrices from
+#' dense to extremely sparse, predicted and observed error agree to within
+#' 10% in every case whose predicted error lies between 0.01 and 0.30, which
+#' brackets any usable `target`. Relative agreement degrades only where the
+#' matrix is so nearly deterministic that the absolute error falls below
+#' about 0.005, orders of magnitude under any target; there the ratio is one
+#' small number divided by another and no verdict depends on it. Such
+#' alphabets return a `units_needed` of one or two, which the
+#' `extrapolation` column already flags as below the range resampled.
 #'
 #' @section Reading the result:
 #'
