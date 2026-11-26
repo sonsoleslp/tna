@@ -600,7 +600,7 @@ print.group_tna_permutation <- function(x, ...) {
 print.tna_maat <- function(x, ...) {
   cat(sprintf(
     "\nMarkov Alphabet Adequacy Test (target q95 <= %.3f, %s)\n",
-    x$target, ifelse(x$calibrated, "calibrated", "uncalibrated")
+    x$target, ifelse(x$calibrated, "corrected", "uncorrected")
   ))
   cat(strrep("-", 68), "\n", sep = "")
   tab <- x$table

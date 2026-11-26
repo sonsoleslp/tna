@@ -185,16 +185,27 @@ maat <- function(x, ...) {
   UseMethod("maat")
 }
 
-# Calibration of the case-dropping curve to true estimation error.
-# log q95_true = log q95_observed + c0 + c1 * log(units / units_total),
-# fitted on 1206 cells from 20 simulated datasets with a known transition
-# matrix, K from 3 to 20, under two different collapse rules. The alphabet
-# term was not significant (p = 0.17) and is omitted. Validated by forward
-# prediction on datasets withheld from the fit, and by a bootstrap that
-# reaches the same quantity with no calibration at all (ratio to true error
-# 0.979). The simulated chains are first-order and homogeneous by
-# construction, which real sequence data need not be.
-maat_calibration <- list(c0 = 0.3268, c1 = 0.1249)
+# Correcting the case-dropping curve to true estimation error.
+#
+# A subsample is part of the sample it is compared against, so the distance
+# it reports is too small. The size of the understatement follows from the
+# overlap. With f = n/N, splitting the full sample into the subsample and
+# the rest gives phat(n) - phat(N) = (1-f)(phat(n) - phat(rest)), whose
+# variance is (1-f)^2 sigma^2 [1/n + 1/(N-n)] = (1-f) sigma^2/n, against
+# sigma^2/n for the distance to an independent truth. Hence
+#
+#   q95_true(n) = q95_observed(n) / sqrt(1 - n/N).
+#
+# Nothing is fitted. The argument uses only the geometry of sampling units
+# without replacement, so it assumes exchangeable units and nothing about
+# the process generating them. Verified against 2160 simulated cells with a
+# known transition matrix: accurate to 1% at the retention fractions used
+# here and to 6% over the whole range 0.1 to 0.8. A two-parameter
+# regression fitted on retention <= 0.4 matches it inside that window and
+# fails outside, by 35% at f = 0.6 and 57% at f = 0.8.
+maat_decontaminate <- function(q95, units, units_total) {
+  q95 / sqrt(pmax(1 - units / units_total, .Machine$double.eps))
+}
 
 #' @export
 #' @rdname maat
@@ -331,16 +342,19 @@ maat_curve <- function(cn, k, fractions, iter) {
 # the same equation, the hand-differentiated Jacobian matches numDeriv::grad,
 # and the interval matches car::deltaMethod.
 maat_fit <- function(curves, target, calibrate, models, ks) {
-  fit <- stats::lm(log(q95) ~ log(units) + log(d), data = curves)
+  n_total <- curves$units_total[1L]
+  # Correct the observed points before fitting, so that the fit describes
+  # the quantity being extrapolated rather than the contaminated one.
+  curves$q <- if (calibrate) {
+    maat_decontaminate(curves$q95, curves$units, n_total)
+  } else {
+    curves$q95
+  }
+  fit <- stats::lm(log(q) ~ log(units) + log(d), data = curves)
   b <- stats::coef(fit)
   b0 <- b[[1L]]
   bu <- b[["log(units)"]]
   bd <- b[["log(d)"]]
-  n_total <- curves$units_total[1L]
-  if (calibrate) {
-    b0 <- b0 + maat_calibration$c0 - maat_calibration$c1 * log(n_total)
-    bu <- bu + maat_calibration$c1
-  }
   ds <- vapply(ks, function(k) curves$d[match(k, curves$k)], numeric(1L))
   v <- stats::vcov(fit)
   need <- lo <- hi <- numeric(length(ds))
