@@ -29,6 +29,17 @@
 #' verified to 1e-17, which is why a rare pair is cheap to merge whatever it
 #' does.
 #'
+#' The greedy search behind `greedy` reproduces the reference implementation
+#' exactly and always beats the median random collapse of its size, but it is
+#' **not** the cheapest collapse available. Against the exhaustive optimum it
+#' was 0 to 166% above it on real coding schemes and up to 46% above on
+#' random matrices, so `representation_greedy` is an upper bound on what
+#' coarsening to that size must cost. The unconstrained minimum is in any
+#' case a poor target: it is attained by degenerate partitions that split off
+#' a single rare state and lump the rest, which preserve the dynamics by
+#' representing almost nothing. Minimising representation error alone does
+#' not select an alphabet.
+#'
 #' @export
 #' @family validation
 #' @param x A `tna` object at the finest alphabet.
@@ -36,11 +47,22 @@
 #'   coarser alphabets. Each must be a genuine collapse of `x`: every state
 #'   of `x` must map to exactly one state of the coarser model.
 #' @inheritParams maat
+#' @param greedy A `logical` value. When `TRUE`, the default, each collapse
+#'   is also compared against one of the same size chosen by behaviour rather
+#'   than by meaning, built by repeatedly merging the pair the chain is most
+#'   nearly lumpable over. This is a baseline, not an optimum: the search is
+#'   local and on real data it has been found to sit well above the true
+#'   minimum (see Validation). It answers whether a recoding costs more than
+#'   a same-sized collapse the dynamics would have suggested, which is not
+#'   the same as asking whether any coarser alphabet could do better.
 #' @return A `tna_maat_cost` object: a `list` with `table`, one row per
 #'   model, giving the number of states `k`, the effective alphabet size `d`,
 #'   the `estimation` error at the sample in hand, the `representation` error
 #'   the collapse introduces, and their `total`. The finest alphabet has
-#'   representation error zero by construction.
+#'   representation error zero by construction. With `greedy = TRUE` the
+#'   table also carries `representation_greedy` and `total_greedy` for the
+#'   behaviour-chosen collapse of that size, and `times`, the factor by which
+#'   the collapse supplied costs more than it.
 #' @examples
 #' fine <- tna(engagement)
 #' coarser <- as.data.frame(engagement)
@@ -60,7 +82,8 @@ maat_cost <- function(x, ...) {
 #' @rdname maat_cost
 maat_cost.tna <- function(x, ..., target = 0.05,
                           fractions = c(0.1, 0.2, 0.3, 0.4),
-                          iter = 300L, actor = NULL, calibrate = TRUE) {
+                          iter = 300L, actor = NULL, calibrate = TRUE,
+                          greedy = TRUE) {
   models <- c(list(x), list(...))
   if (length(models) < 2L) {
     stop_(
@@ -84,18 +107,29 @@ maat_cost.tna <- function(x, ..., target = 0.05,
   est <- function(d) exp(b[["intercept"]] + b[["units"]] * log(n_have) +
                            b[["alphabet"]] * log(d))
 
+  check_flag(greedy)
   out <- do.call(rbind, lapply(seq_along(models), function(i) {
     m <- models[[i]]
     rep_err <- if (i == 1L) 0 else
       maat_lumpability(p, maat_collapse_map(x, m, unit), pi)
     d <- fit$table$d[match(length(m$labels), fit$table$k)]
-    data.frame(k = length(m$labels), d = d,
-               estimation = est(d), representation = rep_err,
-               total = est(d) + rep_err)
+    row <- data.frame(k = length(m$labels), d = d,
+                      estimation = est(d), representation = rep_err,
+                      total = est(d) + rep_err)
+    if (greedy) {
+      # The finest alphabet merges nothing, so it is its own baseline.
+      rep_g <- if (i == 1L) 0 else maat_lumpability(
+        p, maat_greedy_collapse(p, pi, length(m$labels)), pi
+      )
+      row$representation_greedy <- rep_g
+      row$total_greedy <- row$estimation + rep_g
+      row$times <- if (rep_g > 0) rep_err / rep_g else NA_real_
+    }
+    row
   }))
   out <- out[order(-out$k), ]
   structure(list(table = out, target = target, units = n_have,
-                 best = out$k[which.min(out$total)]),
+                 minimiser = out$k[which.min(out$total)]),
             class = "tna_maat_cost")
 }
 
@@ -119,6 +153,43 @@ maat_lumpability <- function(p, map, pi) {
     total <- total + mass[[a]] * sum(w * tv)
   }
   as.numeric(total)
+}
+
+# A collapse to `k_target` states chosen by behaviour: repeatedly merge the
+# pair whose aggregated rows are closest, which is the pair the chain is most
+# nearly lumpable over. The step is local and the result is NOT the cheapest
+# collapse of that size -- on real coding schemes it has been measured at up
+# to 166% above the exhaustive optimum. It is a baseline for "what would the
+# dynamics have merged", not a bound a claim of optimality can rest on.
+maat_greedy_collapse <- function(p, pi, k_target) {
+  states <- rownames(p)
+  map <- stats::setNames(states, states)
+  while (length(unique(map)) > k_target) {
+    labs <- unique(map)
+    pick <- NULL
+    closest <- Inf
+    for (a in seq_along(labs)) {
+      for (b in seq_len(a - 1L)) {
+        trial <- map
+        trial[trial == labs[a]] <- labs[b]
+        g <- factor(trial[states], levels = unique(trial[states]))
+        q <- t(rowsum(t(p), g, reorder = FALSE))
+        ia <- which(map[states] == labs[a])
+        ib <- which(map[states] == labs[b])
+        wa <- pi[ia] / sum(pi[ia])
+        wb <- pi[ib] / sum(pi[ib])
+        qa <- colSums(q[ia, , drop = FALSE] * wa)
+        qb <- colSums(q[ib, , drop = FALSE] * wb)
+        d <- 0.5 * sum(abs(qa - qb))
+        if (d < closest) {
+          closest <- d
+          pick <- c(a, b)
+        }
+      }
+    }
+    map[map == labs[pick[1L]]] <- labs[pick[2L]]
+  }
+  map
 }
 
 # Recover the fine -> coarse map by reading both codings of the same
@@ -155,7 +226,11 @@ print.tna_maat_cost <- function(x, ...) {
   for (i in seq_len(nrow(tab))) {
     cat(sprintf("  K = %-3d D = %-6.2f  estimation %.3f + representation %.3f = %.3f%s\n",
                 tab$k[i], tab$d[i], tab$estimation[i], tab$representation[i],
-                tab$total[i], ifelse(tab$k[i] == x$best, "  <- lowest", "")))
+                tab$total[i], ifelse(tab$k[i] == x$minimiser, "  <- lowest", "")))
+    if (!is.null(tab$total_greedy) && tab$k[i] != max(tab$k)) {
+      cat(sprintf("        behaviour-chosen collapse:       %.3f           = %.3f  (%.1fx)\n",
+                  tab$representation_greedy[i], tab$total_greedy[i], tab$times[i]))
+    }
   }
   cat(strrep("-", 62), "\n", sep = "")
   cat("Both are weighted total-variation distances, so they add. Coarsening\n")

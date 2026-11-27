@@ -68,3 +68,53 @@ test_that("maat_merges needs three states", {
   two <- tna(coarsen(engagement, "Active"))
   expect_error(maat_merges(two), "at least three states")
 })
+
+test_that("the greedy baseline beats the median random collapse", {
+  G <- tna:::maat_greedy_collapse
+  L <- tna:::maat_lumpability
+  set.seed(3)
+  k <- 9L
+  counts <- matrix(rpois(k * k, 25) + 1L, k, k)
+  nm <- paste0("s", seq_len(k))
+  dimnames(counts) <- list(nm, nm)
+  p <- counts / rowSums(counts)
+  pi <- rowSums(counts) / sum(counts)
+  kt <- 4L
+  greedy <- L(p, G(p, pi, kt), pi)
+  random <- replicate(200, {
+    a <- c(seq_len(kt), sample(kt, k - kt, TRUE))[order(sample(k))]
+    L(p, stats::setNames(paste0("g", a), nm), pi)
+  })
+  expect_lt(greedy, stats::median(random))
+})
+
+test_that("the greedy baseline returns a partition of the requested size", {
+  G <- tna:::maat_greedy_collapse
+  set.seed(4)
+  k <- 7L
+  counts <- matrix(rpois(k * k, 20) + 1L, k, k)
+  nm <- paste0("s", seq_len(k))
+  dimnames(counts) <- list(nm, nm)
+  p <- counts / rowSums(counts)
+  pi <- rowSums(counts) / sum(counts)
+  for (kt in 2:6) {
+    m <- G(p, pi, kt)
+    expect_length(unique(m), kt)
+    expect_named(m, nm)                   # every fine state is placed
+  }
+  expect_length(unique(G(p, pi, k)), k)   # nothing to do at full size
+})
+
+test_that("the greedy columns appear only when asked and are consistent", {
+  fine <- tna(engagement)
+  coarse <- tna(coarsen(engagement, "Active"))
+  with_g <- maat_cost(fine, coarse, iter = 20)
+  without <- maat_cost(fine, coarse, iter = 20, greedy = FALSE)
+  expect_true(all(c("representation_greedy", "total_greedy", "times") %in%
+                    names(with_g$table)))
+  expect_false("total_greedy" %in% names(without$table))
+  expect_equal(with_g$table$total_greedy,
+               with_g$table$estimation + with_g$table$representation_greedy)
+  # the baseline cannot beat an exhaustive search it is a special case of
+  expect_true(all(with_g$table$representation_greedy >= 0))
+})

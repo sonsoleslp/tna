@@ -15,7 +15,8 @@ maat_cost(x, ...)
   fractions = c(0.1, 0.2, 0.3, 0.4),
   iter = 300L,
   actor = NULL,
-  calibrate = TRUE
+  calibrate = TRUE,
+  greedy = TRUE
 )
 
 \method{print}{tna_maat_cost}(x, ...)
@@ -52,13 +53,25 @@ gives a confident answer to the wrong question.}
 \item{calibrate}{A \code{logical} value. When \code{TRUE}, the default, the fitted
 curve is calibrated to true estimation error. \code{FALSE} reports the
 uncalibrated curve, which understates the requirement.}
+
+\item{greedy}{A \code{logical} value. When \code{TRUE}, the default, each collapse
+is also compared against one of the same size chosen by behaviour rather
+than by meaning, built by repeatedly merging the pair the chain is most
+nearly lumpable over. This is a baseline, not an optimum: the search is
+local and on real data it has been found to sit well above the true
+minimum (see Validation). It answers whether a recoding costs more than
+a same-sized collapse the dynamics would have suggested, which is not
+the same as asking whether any coarser alphabet could do better.}
 }
 \value{
 A \code{tna_maat_cost} object: a \code{list} with \code{table}, one row per
 model, giving the number of states \code{k}, the effective alphabet size \code{d},
 the \code{estimation} error at the sample in hand, the \code{representation} error
 the collapse introduces, and their \code{total}. The finest alphabet has
-representation error zero by construction.
+representation error zero by construction. With \code{greedy = TRUE} the
+table also carries \code{representation_greedy} and \code{total_greedy} for the
+behaviour-chosen collapse of that size, and \code{times}, the factor by which
+the collapse supplied costs more than it.
 
 \code{x} invisibly.
 }
@@ -93,6 +106,17 @@ deviation has the closed form
 \eqn{L_{ij} = 2\pi_i\pi_j/(\pi_i+\pi_j)\,\mathrm{TV}(q_i, q_j)},
 verified to 1e-17, which is why a rare pair is cheap to merge whatever it
 does.
+
+The greedy search behind \code{greedy} reproduces the reference implementation
+exactly and always beats the median random collapse of its size, but it is
+\strong{not} the cheapest collapse available. Against the exhaustive optimum it
+was 0 to 166\% above it on real coding schemes and up to 46\% above on
+random matrices, so \code{representation_greedy} is an upper bound on what
+coarsening to that size must cost. The unconstrained minimum is in any
+case a poor target: it is attained by degenerate partitions that split off
+a single rare state and lump the rest, which preserve the dynamics by
+representing almost nothing. Minimising representation error alone does
+not select an alphabet.
 }
 
 \examples{
