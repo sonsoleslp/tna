@@ -1,3 +1,10 @@
+# tna 1.5.15
+
+* The README example follows the main workflow: `prepare_data()`, `tna()`,
+  `bootstrap()`, `centralities()` and `estimate_cs()`, `communities()` and
+  `cliques()`, then `group_model()`, `permutation_test()` and
+  `plot_mosaic(actor = )` for nested data.
+
 # tna 1.5.14
 
 * The README's Resources section is reorganised: the five tutorials with their

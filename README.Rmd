@@ -150,110 +150,110 @@ install.packages("tna")
 
 ## Example
 
-Load the package
-```{r, echo=FALSE}
+```{r, echo = FALSE}
 suppressPackageStartupMessages(library("tna"))
+options(rlib_message_verbosity = "quiet")
+suppressMessages(loadNamespace("cograph"))
 ```
-```{r, eval=FALSE}
+```{r, eval = FALSE}
 library("tna")
 ```
 
-Example data
-```{r}
-data("group_regulation", package = "tna")
-```
+### Prepare the data
 
-Build a Markov model
-```{r}
-tna_model <- tna(group_regulation)
-```
+`prepare_data()` turns an event log into sequences, here one sequence per
+student ordered by time.
 
-```{r, eval=FALSE}
-summary(tna_model)
-```
-```{r, echo=FALSE}
-summary(tna_model) |>
-  gt::gt() |>
-  gt::fmt_number(decimals = 2) |>
-  gt::as_raw_html()
-```
-
-Plot the transition network
-```{r tnaplot}
-plot(tna_model) 
-```
-Calculate the centrality measures
-```{r}
-cent <- centralities(tna_model)
-```
-
-```{r, echo=FALSE}
-cent |>
-  gt::gt() |>
-  gt::tab_options(table.font.size = 8) |>
-  gt::fmt_number(decimals = 3) |>
-  gt::as_raw_html()
-```
-
-Plot the centrality measures
-
-```{r centralitiesplot, fig.width=12, fig.height=8, out.width="90%"}
-plot(cent, ncol = 3)
-```
-
-Estimate centrality stability
-```{r}
-estimate_centrality_stability(tna_model)
-```
-
-Identify and plot communities
-```{r}
-coms <- communities(tna_model)
-plot(coms)
-```
-
-Find and plot cliques
-```{r, eval = FALSE}
-cqs <- cliques(tna_model, threshold = 0.12)
-plot(cqs)
-```
-
-```{r, out.width="100%", fig.width=6, fig.height=2, echo = FALSE}
-layout(t(1:3))
-cqs <- cliques(tna_model, threshold = 0.12)
-plot(cqs)
-```
-
-Compare high achievers (first 1000) with low achievers (last 1000)
-```{r}
-tna_model_start_high <- tna(head(group_regulation, 1000))
-tna_model_start_low <- tna(tail(group_regulation, 1000))
-set.seed(1)
-comparison <- permutation_test(
-  tna_model_start_high, 
-  tna_model_start_low,
-  measures = c("InStrength")
+```{r prepare}
+prepared <- prepare_data(
+  group_regulation_long,
+  action = "Action",
+  actor = "Actor",
+  time = "Time"
 )
 ```
 
-Simple comparison vs. permutation test comparison
-```{r, fig.width=10, fig.height=5, out.width="100%", echo = 2:3}
-layout(t(1:2))
-plot_compare(tna_model_start_high, tna_model_start_low)
-plot(comparison)
+```{r sequences, fig.width = 8, fig.height = 4, out.width = "90%"}
+plot_sequences(prepared, type = "distribution")
 ```
 
-Compare centralities
-```{r, eval = FALSE}
-summary(comparison, what = "centralities")
+### Build and plot the network
+
+```{r network}
+model <- tna(prepared)
+plot(model, minimum = 0.05)
 ```
 
-```{r, echo = FALSE}
-summary(comparison, what = "centralities") |>
-  gt::gt() |>
-  gt::as_raw_html()
+### Validate the edges
+
+`bootstrap()` resamples the sequences and keeps the edges that are stable
+across the resamples.
+
+```{r bootstrap}
+set.seed(265)
+boot <- bootstrap(model, iter = 1000)
+plot(boot)
 ```
 
+### Centralities and their stability
+
+```{r centralities, fig.width = 12, fig.height = 8, out.width = "90%"}
+cent <- centralities(model)
+plot(cent, ncol = 3)
+```
+
+`estimate_cs()` drops cases to test whether the centrality ranking holds.
+
+```{r stability}
+set.seed(265)
+stability <- estimate_cs(model)
+stability
+plot(stability)
+```
+
+### Communities and cliques
+
+```{r communities}
+plot(communities(model))
+```
+
+```{r cliques, fig.show = "hold", out.width = "32%", out.extra = "", fig.align = "default", fig.width = 4, fig.height = 4}
+plot(cliques(model, size = 3, threshold = 0.05))
+```
+
+### Compare groups
+
+`group_model()` builds one network per group, here high and low achievers.
+
+```{r groups, fig.show = "hold", out.width = "49%", out.extra = "", fig.align = "default"}
+groups <- group_model(prepared, group = "Achiever")
+plot(groups, minimum = 0.05)
+```
+
+`permutation_test()` tests every edge and centrality difference between the
+groups.
+
+```{r permutation}
+set.seed(265)
+permutation <- permutation_test(
+  groups,
+  iter = 1000,
+  measures = c("InStrength", "OutStrength")
+)
+plot(permutation, minimum = 0.01)
+```
+
+`plot_mosaic()` shows which states each group uses more than expected. The
+students work in teams, so `actor = "Group"` adjusts the test for the nesting;
+`mosaic_test()` gives the other tests that allow for it.
+
+```{r mosaic, fig.width = 7, fig.height = 5, out.width = "75%"}
+plot_mosaic(groups, actor = "Group")
+```
+
+The [tutorials](#tutorials) cover each step in depth, together with sequence
+clustering, model comparison, and the other model types (frequency,
+co-occurrence, and attention TNA).
 
 
 # Papers using TNA
