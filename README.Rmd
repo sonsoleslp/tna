@@ -44,49 +44,98 @@ that identified dynamics are meaningful. See [(Saqr et al., 2025)](https://doi.o
 
 ## Resources
 
-### Companion tutorials
+### Tutorials
 
-We have also released comprehensive new tutorials for the main TNA features:
+Five in-depth tutorials cover the main features of `tna`. Each one is an
+article on the package website with a PDF and a DOI, and the
+[Resources](https://pak.dynasite.org/tna/articles/cite-articles.html) page
+gives the reference to cite.
 
-| Tutorial | Link |
-|--------|------|
-| An Updated Comprehensive Tutorial on Transition Network Analysis (TNA) | https://sonsoles.me/posts/tna-tutorial/ |
-| TNA Data Preparation: A Comprehensive Guide to `prepare_data()` | https://sonsoles.me/posts/tna-data/ |
-| TNA Group Analysis: Analysis and Comparison of Groups | https://sonsoles.me/posts/tna-group/ |
-| TNA Clustering: Discovering and Analysis of Clusters | https://sonsoles.me/posts/tna-clustering/ |
-| TNA Model Comparison:TNA Model Comparison: A Comprehensive Guide to Network Comparison | https://sonsoles.me/posts/tna-compare/ |
-| Full reference guide on `tna` functions | https://sonsoles.me/tna/tna.html |
-| Sequence Patterns, Outcomes, and Indices with `codyna` | https://sonsoles.me/posts/codyna-seq-tutorial/ |
-
+1. [Transition network analysis with the tna R package: A comprehensive tutorial](https://pak.dynasite.org/tna/articles/tna-tutorial.html)
+   · [PDF](https://pak.dynasite.org/tna/pdf/tna-tutorial.pdf)
+   · [doi:10.5281/zenodo.24581503](https://doi.org/10.5281/zenodo.24581503)
+2. [Preparing event data for transition network analysis with the tna R package](https://pak.dynasite.org/tna/articles/tna-data-preparation.html)
+   · [PDF](https://pak.dynasite.org/tna/pdf/tna-data-preparation.pdf)
+   · [doi:10.5281/zenodo.24581493](https://doi.org/10.5281/zenodo.24581493)
+3. [Comparing transition networks with the tna R package: Network, edge, and centrality differences](https://pak.dynasite.org/tna/articles/tna-model-comparison.html)
+   · [PDF](https://pak.dynasite.org/tna/pdf/tna-model-comparison.pdf)
+   · [doi:10.5281/zenodo.24581499](https://doi.org/10.5281/zenodo.24581499)
+4. [Group analysis of transition networks with the tna R package: Permutation tests and bootstrapping](https://pak.dynasite.org/tna/articles/tna-group-analysis.html)
+   · [PDF](https://pak.dynasite.org/tna/pdf/tna-group-analysis.pdf)
+   · [doi:10.5281/zenodo.24581497](https://doi.org/10.5281/zenodo.24581497)
+5. [Discovering subgroups with sequence clustering and transition network analysis in the tna R package](https://pak.dynasite.org/tna/articles/tna-clustering.html)
+   · [PDF](https://pak.dynasite.org/tna/pdf/tna-clustering.pdf)
+   · [doi:10.5281/zenodo.24581489](https://doi.org/10.5281/zenodo.24581489)
 
 ### Vignettes
 
-Check out the `tna` R package vignettes:
-
-| Vignette | Link |
-|--------|------|
-| Getting started with tna | https://sonsoles.me/tna/articles/tna.html |
-| A showcase of the main tna functions | https://sonsoles.me/tna/articles/complete_tutorial.html |
-| How to prepare data for tna | https://sonsoles.me/tna/articles/prepare_data.html |
-| Frequency-based TNA | https://sonsoles.me/tna/articles/ftna.html |
-| Attention TNA | https://sonsoles.me/tna/articles/atna.html |
-| Finding cliques and communities | https://sonsoles.me/tna/articles/communities_and_cliques.html |
-| Using grouped sequence data | https://sonsoles.me/tna/articles/grouped_sequences.html |
-
+- [Getting started with the tna package](https://pak.dynasite.org/tna/articles/tna.html)
+- [How to prepare data for tna](https://pak.dynasite.org/tna/articles/prepare_data.html)
+- [A showcase of the main tna functions](https://pak.dynasite.org/tna/articles/complete_tutorial.html)
+- [Using grouped sequence data with tna](https://pak.dynasite.org/tna/articles/grouped_sequences.html)
+- [Finding cliques and communities with tna](https://pak.dynasite.org/tna/articles/communities_and_cliques.html)
+- [Frequency-based TNA](https://pak.dynasite.org/tna/articles/ftna.html)
+- [Attention TNA](https://pak.dynasite.org/tna/articles/atna.html)
+- [Validating a transition network](https://pak.dynasite.org/tna/articles/model-validation.html)
+- [Full reference guide to the tna functions](https://sonsoles.me/tna/tna.html)
 
 ### Book chapters
 
-Do not forget to check out our tutorials in the "Advanced learning analytics methods" book:
+The book *Advanced Learning Analytics Methods* has three chapters on TNA, each
+with an online tutorial:
 
-| Title | Pages | Tutorial |
-|-------|-------|----------|
-| Saqr, M., Lopez-Pernas, S., & Tikka, S. *Mapping Relational Dynamics with Transition Network Analysis: A Primer and Tutorial*  | https://doi.org/10.1007/978-3-031-95365-1_15 | [Online tutorial](https://lamethods.org/book2/chapters/ch15-tna/ch15-tna.html) |
-| Saqr, M., Lopez-Pernas, S., & Tikka, S. *Capturing the Breadth and Dynamics of the Temporal Processes with Frequency Transition Network Analysis: A Primer and Tutorial*   | https://doi.org/10.1007/978-3-031-95365-1_16 | [Online tutorial](https://lamethods.org/book2/chapters/ch16-ftna/ch16-ftna.html) |
-| Lopez-Pernas, S., Tikka, S., & Saqr, M. *Mining Patterns and Clusters with Transition Network Analysis: A Heterogeneity Approach*  | https://doi.org/10.1007/978-3-031-95365-1_17 | [Online tutorial](https://lamethods.org/book2/chapters/ch17-tna-clusters/ch17-tna-clusters.html) |
+- Saqr, M., López-Pernas, S., & Tikka, S. *Mapping relational dynamics with
+  transition network analysis: A primer and tutorial.*
+  <https://doi.org/10.1007/978-3-031-95365-1_15> ·
+  [Online tutorial](https://lamethods.org/book2/chapters/ch15-tna/ch15-tna.html)
+- Saqr, M., López-Pernas, S., & Tikka, S. *Capturing the breadth and dynamics of
+  the temporal processes with frequency transition network analysis: A primer
+  and tutorial.* <https://doi.org/10.1007/978-3-031-95365-1_16> ·
+  [Online tutorial](https://lamethods.org/book2/chapters/ch16-ftna/ch16-ftna.html)
+- López-Pernas, S., Tikka, S., & Saqr, M. *Mining patterns and clusters with
+  transition network analysis: A heterogeneity approach.*
+  <https://doi.org/10.1007/978-3-031-95365-1_17> ·
+  [Online tutorial](https://lamethods.org/book2/chapters/ch17-tna-clusters/ch17-tna-clusters.html)
 
-### Other tools
+### Dynalytics
 
-In addition to the `tna` R package, you can also try our [Shiny app](https://sonsoleslp.shinyapps.io/tna-app/) and [Jamovi plugin](https://github.com/SONsoleslp/JTNA).
+`tna` is part of [Dynalytics](https://dynasite.org/), a framework for the
+rigorous analytics of dynamical systems. The Dynalytics site gathers the
+packages, tutorials, papers, and book chapters behind it, and
+[pak.dynasite.org](https://pak.dynasite.org/) hosts the documentation of every
+package.
+
+### Related R packages
+
+- [Nestimate](https://pak.dynasite.org/Nestimate/): dynamic, probabilistic, and
+  higher-order network analysis.
+- [htna](https://pak.dynasite.org/htna/): heterogeneous transition network
+  analysis.
+- [codyna](https://pak.dynasite.org/codyna/): complex dynamic systems, with
+  sequence patterns, outcomes, and indices
+  ([tutorial](https://sonsoles.me/posts/codyna-seq-tutorial/)).
+- [cograph](https://pak.dynasite.org/cograph/): analysis and visualization of
+  complex networks.
+- [transitiontrees](https://pak.dynasite.org/transitiontrees/): trajectories
+  and dynamics of variable-length pathways and sequences.
+- [lagdynamics](https://pak.dynasite.org/lagdynamics/): lag sequential
+  analysis and lag transition networks.
+- [VaSSTra](https://pak.dynasite.org/VaSStra/): from variables to states,
+  sequences, and trajectories.
+- [Snakeplot](https://pak.dynasite.org/Snakeplot/): serpentine plots for long
+  timelines and sequential data.
+
+### TNA without code
+
+- [CarmNote TNA](https://carmstore.lacarm.com/#/note/tna): transition network
+  analysis in a single HTML file that runs in your browser, with no
+  installation and no data leaving your computer
+  ([website](https://lacarm.com/CarmNote/tna/),
+  [documentation](https://lacarm.com/CarmNote/tna/docs/),
+  [all CarmNotes](https://dynasite.org/carmnotes)).
+- [Shiny app](https://sonsoleslp.shinyapps.io/tna-app/) for TNA in the browser.
+- [JTNA](https://sonsoles.me/extra/JTNA.html), a point-and-click module for
+  jamovi ([source](https://github.com/sonsoleslp/jTNA)).
 
 ## Installation
 
