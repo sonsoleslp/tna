@@ -1,3 +1,9 @@
+# tna 1.5.13
+
+* The tutorials cite the concept DOI of their Zenodo record, which always
+  resolves to the newest version, and their resources end with a "TNA
+  without code" box on CarmNote TNA and JTNA.
+
 # tna 1.5.12
 
 * `plot_mosaic()` of `group_tna` and `tna_data` objects gains `actor`, for
