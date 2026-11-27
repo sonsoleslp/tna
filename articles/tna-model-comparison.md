@@ -1180,7 +1180,7 @@ for inferential claims.
 
 Saqr, M., & López-Pernas, S. (2026). *Comparing transition networks with
 the tna R package: Network, edge, and centrality differences*. tna.
-<https://doi.org/10.5281/zenodo.24581500> ·
+<https://doi.org/10.5281/zenodo.24581499> ·
 [HTML](https://pak.dynasite.org/tna/articles/tna-model-comparison.html)
 · [PDF](https://pak.dynasite.org/tna/pdf/tna-model-comparison.pdf)
 
@@ -1195,20 +1195,21 @@ the tna R package: Network, edge, and centrality differences*. tna.
 - [Nestimate](https://pak.dynasite.org/Nestimate/) — dynamic,
   probabilistic, and higher-order network analysis in R
   ([CRAN](https://cran.r-project.org/package=Nestimate)).
-- [CarmNote TNA](https://carmstore.lacarm.com/#/note/tna) — transition
-  network analysis in a single HTML file that runs in the browser.
 
-CarmNote TNA is a self-contained JavaScript implementation of Transition
-Network Analysis (TNA) and its higher-order extensions delivered as a
-single HTML document. The software integrates computation,
-visualisation, user interaction, and analysis-state persistence within a
-single executable file that requires neither internet connectivity nor
-server-side infrastructure. All computation executes locally within the
-browser, allowing analyses to be created, distributed, reproduced, and
-preserved without external dependencies, software installation, or
-environment reconstruction. Network estimation is combined with
-resampling-based validation, group comparison, pattern mining, process
-mining and higher-order Markov models.
+If you prefer a visual interface to writing code, use **CarmNote TNA**.
+It runs transition network analysis in a single HTML file that opens in
+your browser: no installation, no internet connection needed, and your
+data never leave your computer. It covers network estimation, bootstrap
+and permutation validation, group comparison, clustering, pattern and
+process mining, and higher-order Markov models.
+
+[Get CarmNote TNA](https://carmstore.lacarm.com/#/note/tna) ·
+[Website](https://lacarm.com/CarmNote/tna/) ·
+[Documentation](https://lacarm.com/CarmNote/tna/docs/) · [All
+CarmNotes](https://dynasite.org/carmnotes)
+
+Prefer jamovi? [JTNA](https://sonsoles.me/extra/JTNA.html) brings TNA to
+jamovi as a point-and-click module, with its own tutorial.
 
 ## References
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## tna 1.5.13
+
+- The tutorials cite the concept DOI of their Zenodo record, which
+  always resolves to the newest version, and their resources end with a
+  “TNA without code” box on CarmNote TNA and JTNA.
+
 ## tna 1.5.12
 
 - [`plot_mosaic()`](https://sonsoles.me/tna/reference/plot_mosaic.md) of
