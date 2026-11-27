@@ -40,9 +40,9 @@ Helper functions
 ``` r
 model <- group_model(engagement_mmm)
 as.igraph(model, which = 1)
-#> IGRAPH fddb9b4 DNW- 3 9 -- 
+#> IGRAPH b2de1ac DNW- 3 9 -- 
 #> + attr: name (v/c), weight (e/n)
-#> + edges from fddb9b4 (vertex names):
+#> + edges from b2de1ac (vertex names):
 #> [1] Disengaged->Disengaged Disengaged->Engaged    Disengaged->Moderate  
 #> [4] Engaged   ->Disengaged Engaged   ->Engaged    Engaged   ->Moderate  
 #> [7] Moderate  ->Disengaged Moderate  ->Engaged    Moderate  ->Moderate  

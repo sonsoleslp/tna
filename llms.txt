@@ -140,160 +140,151 @@ install.packages("tna")
 
 ## Example
 
-Load the package
+``` R
+#> <environment: namespace:cograph>
+```
 
 ``` r
 
 library("tna")
 ```
 
-Example data
+### Prepare the data
+
+[`prepare_data()`](https://sonsoles.me/tna/reference/prepare_data.md)
+turns an event log into sequences, here one sequence per student ordered
+by time.
 
 ``` r
 
-data("group_regulation", package = "tna")
+prepared <- prepare_data(
+  group_regulation_long,
+  action = "Action",
+  actor = "Actor",
+  time = "Time"
+)
 ```
 
-Build a Markov model
-
 ``` r
 
-tna_model <- tna(group_regulation)
+plot_sequences(prepared, type = "distribution")
 ```
 
+![](reference/figures/README-sequences-1.svg)
+
+### Build and plot the network
+
 ``` r
 
-summary(tna_model)
+model <- tna(prepared)
+plot(model, minimum = 0.05)
 ```
 
-| metric                      | value |
-|:----------------------------|------:|
-| Node Count                  |  9.00 |
-| Edge Count                  | 78.00 |
-| Network Density             |  1.00 |
-| Mean Distance               |  0.05 |
-| Mean Out-Strength           |  1.00 |
-| SD Out-Strength             |  0.00 |
-| Mean In-Strength            |  1.00 |
-| SD In-Strength              |  0.81 |
-| Mean Out-Degree             |  8.67 |
-| SD Out-Degree               |  0.71 |
-| Centralization (Out-Degree) |  0.02 |
-| Centralization (In-Degree)  |  0.02 |
-| Reciprocity                 |  0.99 |
+![](reference/figures/README-network-1.svg)
 
-Plot the transition network
+### Validate the edges
+
+[`bootstrap()`](https://sonsoles.me/tna/reference/bootstrap.md)
+resamples the sequences and keeps the edges that are stable across the
+resamples.
 
 ``` r
 
-plot(tna_model) 
-#> Registered S3 method overwritten by 'cograph':
-#>   method             from
-#>   plot.tna_bootstrap tna
+set.seed(265)
+boot <- bootstrap(model, iter = 1000)
+plot(boot)
 ```
 
-![](reference/figures/README-tnaplot-1.svg) Calculate the centrality
-measures
+![](reference/figures/README-bootstrap-1.svg)
+
+### Centralities and their stability
 
 ``` r
 
-cent <- centralities(tna_model)
-```
-
-| state | OutStrength | InStrength | ClosenessIn | ClosenessOut | Closeness | Betweenness | BetweennessRSP | Diffusion | Clustering | PageRank |
-|:--:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| adapt | 1.000 | 0.345 | 0.008 | 0.015 | 0.025 | 1.000 | 1.000 | 1.000 | 0.337 | 0.039 |
-| cohesion | 0.973 | 0.812 | 0.014 | 0.012 | 0.027 | 0.000 | 19.000 | 0.820 | 0.300 | 0.084 |
-| consensus | 0.918 | 2.667 | 0.035 | 0.013 | 0.038 | 30.000 | 103.000 | 0.559 | 0.161 | 0.253 |
-| coregulate | 0.977 | 0.567 | 0.016 | 0.015 | 0.021 | 0.000 | 27.000 | 0.791 | 0.306 | 0.095 |
-| discuss | 0.805 | 1.188 | 0.020 | 0.013 | 0.027 | 16.000 | 53.000 | 0.543 | 0.240 | 0.139 |
-| emotion | 0.923 | 0.894 | 0.014 | 0.012 | 0.023 | 5.000 | 36.000 | 0.754 | 0.290 | 0.117 |
-| monitor | 0.982 | 0.346 | 0.008 | 0.014 | 0.019 | 0.000 | 11.000 | 0.795 | 0.289 | 0.063 |
-| plan | 0.626 | 1.194 | 0.027 | 0.012 | 0.027 | 9.000 | 61.000 | 0.000 | 0.287 | 0.167 |
-| synthesis | 1.000 | 0.192 | 0.010 | 0.016 | 0.024 | 7.000 | 3.000 | 0.998 | 0.359 | 0.043 |
-
-Plot the centrality measures
-
-``` r
-
+cent <- centralities(model)
 plot(cent, ncol = 3)
 ```
 
-![](reference/figures/README-centralitiesplot-1.svg)
+![](reference/figures/README-centralities-1.svg)
 
-Estimate centrality stability
+[`estimate_cs()`](https://sonsoles.me/tna/reference/estimate_centrality_stability.md)
+drops cases to test whether the centrality ranking holds.
 
 ``` r
 
-estimate_centrality_stability(tna_model)
+set.seed(265)
+stability <- estimate_cs(model)
+stability
 #> Centrality Stability Coefficients
 #> 
 #>  InStrength OutStrength Betweenness 
 #>         0.9         0.9         0.9
+plot(stability)
 ```
 
-Identify and plot communities
+![](reference/figures/README-stability-1.svg)
+
+### Communities and cliques
 
 ``` r
 
-coms <- communities(tna_model)
-plot(coms)
+plot(communities(model))
 ```
 
-![](reference/figures/README-unnamed-chunk-12-1.svg)
-
-Find and plot cliques
+![](reference/figures/README-communities-1.svg)
 
 ``` r
 
-cqs <- cliques(tna_model, threshold = 0.12)
-plot(cqs)
+plot(cliques(model, size = 3, threshold = 0.05))
 ```
 
-![](reference/figures/README-unnamed-chunk-14-1.svg)
+![](reference/figures/README-cliques-1.svg)![](reference/figures/README-cliques-2.svg)![](reference/figures/README-cliques-3.svg)
 
-Compare high achievers (first 1000) with low achievers (last 1000)
+### Compare groups
+
+[`group_model()`](https://sonsoles.me/tna/reference/group_model.md)
+builds one network per group, here high and low achievers.
 
 ``` r
 
-tna_model_start_high <- tna(head(group_regulation, 1000))
-tna_model_start_low <- tna(tail(group_regulation, 1000))
-set.seed(1)
-comparison <- permutation_test(
-  tna_model_start_high, 
-  tna_model_start_low,
-  measures = c("InStrength")
+groups <- group_model(prepared, group = "Achiever")
+plot(groups, minimum = 0.05)
+```
+
+![](reference/figures/README-groups-1.svg)![](reference/figures/README-groups-2.svg)
+
+[`permutation_test()`](https://sonsoles.me/tna/reference/permutation_test.md)
+tests every edge and centrality difference between the groups.
+
+``` r
+
+set.seed(265)
+permutation <- permutation_test(
+  groups,
+  iter = 1000,
+  measures = c("InStrength", "OutStrength")
 )
+plot(permutation, minimum = 0.01)
 ```
 
-Simple comparison vs. permutation test comparison
+![](reference/figures/README-permutation-1.svg)
+
+[`plot_mosaic()`](https://sonsoles.me/tna/reference/plot_mosaic.md)
+shows which states each group uses more than expected. The students work
+in teams, so `actor = "Group"` adjusts the test for the nesting;
+[`mosaic_test()`](https://sonsoles.me/tna/reference/mosaic_test.md)
+gives the other tests that allow for it.
 
 ``` r
 
-plot_compare(tna_model_start_high, tna_model_start_low)
-plot(comparison)
+plot_mosaic(groups, actor = "Group")
 ```
 
-![](reference/figures/README-unnamed-chunk-16-1.svg)
+![](reference/figures/README-mosaic-1.svg)
 
-Compare centralities
-
-``` r
-
-summary(comparison, what = "centralities")
-```
-
-| state      | centrality | diff_true | effect_size |     p_value |
-|:-----------|:-----------|----------:|------------:|------------:|
-| adapt      | InStrength |     -0.24 |       -6.45 | 0.000999001 |
-| cohesion   | InStrength |      0.02 |        0.34 | 0.738261738 |
-| consensus  | InStrength |      0.54 |        7.78 | 0.000999001 |
-| coregulate | InStrength |     -0.25 |       -7.77 | 0.000999001 |
-| discuss    | InStrength |     -0.09 |       -1.92 | 0.060939061 |
-| emotion    | InStrength |      0.19 |        4.03 | 0.000999001 |
-| monitor    | InStrength |     -0.09 |       -3.41 | 0.000999001 |
-| plan       | InStrength |      0.12 |        2.69 | 0.004995005 |
-| synthesis  | InStrength |     -0.05 |       -3.33 | 0.001998002 |
+The [tutorials](#tutorials) cover each step in depth, together with
+sequence clustering, model comparison, and the other model types
+(frequency, co-occurrence, and attention TNA).
 
 # Papers using TNA
 

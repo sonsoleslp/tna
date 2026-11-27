@@ -1,5 +1,20 @@
 # Changelog
 
+## tna 1.5.15
+
+- The README example follows the main workflow:
+  [`prepare_data()`](https://sonsoles.me/tna/reference/prepare_data.md),
+  [`tna()`](https://sonsoles.me/tna/reference/build_model.md),
+  [`bootstrap()`](https://sonsoles.me/tna/reference/bootstrap.md),
+  [`centralities()`](https://sonsoles.me/tna/reference/centralities.md)
+  and
+  [`estimate_cs()`](https://sonsoles.me/tna/reference/estimate_centrality_stability.md),
+  [`communities()`](https://sonsoles.me/tna/reference/communities.md)
+  and [`cliques()`](https://sonsoles.me/tna/reference/cliques.md), then
+  [`group_model()`](https://sonsoles.me/tna/reference/group_model.md),
+  [`permutation_test()`](https://sonsoles.me/tna/reference/permutation_test.md)
+  and `plot_mosaic(actor = )` for nested data.
+
 ## tna 1.5.14
 
 - The README’s Resources section is reorganised: the five tutorials with
