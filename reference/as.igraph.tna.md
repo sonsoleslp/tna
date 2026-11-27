@@ -41,9 +41,9 @@ Helper functions
 
 ``` r
 as.igraph(tna(group_regulation))
-#> IGRAPH 8366b10 DNW- 9 78 -- 
+#> IGRAPH 8124bab DNW- 9 78 -- 
 #> + attr: name (v/c), weight (e/n)
-#> + edges from 8366b10 (vertex names):
+#> + edges from 8124bab (vertex names):
 #>  [1] adapt     ->cohesion   adapt     ->consensus  adapt     ->coregulate
 #>  [4] adapt     ->discuss    adapt     ->emotion    adapt     ->monitor   
 #>  [7] adapt     ->plan       cohesion  ->adapt      cohesion  ->cohesion  

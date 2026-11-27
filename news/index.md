@@ -1,6 +1,68 @@
 # Changelog
 
+## tna 1.5.12
+
+- [`plot_mosaic()`](https://sonsoles.me/tna/reference/plot_mosaic.md) of
+  `group_tna` and `tna_data` objects gains `actor`, for sequences nested
+  in actors (sessions in students, students in teams). The counts are
+  then taken actor by actor, each residual is divided by the square root
+  of its design effect, and the subtitle reports the Rao-Scott test (Rao
+  & Scott, 1984), as in Nestimate’s `mosaic_analysis(nested = TRUE)`.
+  Without `actor` the plot is unchanged.
+- New
+  [`mosaic_test()`](https://sonsoles.me/tna/reference/mosaic_test.md)
+  returns the tests behind a mosaic as a data frame, one row per test
+  (or per cell with `level = "cells"`): Pearson’s chi-square next to
+  four tests for sequences nested in actors (Rao-Scott, Donner-Klar,
+  Cochran-Mantel-Haenszel with actors as strata, and a GEE Wald test),
+  ported from Nestimate. A test that cannot run on the design gives a
+  row with the reason in `note`.
+- The `row` and `col` columns of the data of a
+  [`plot_mosaic()`](https://sonsoles.me/tna/reference/plot_mosaic.md)
+  plot now name each tile’s own group and state (they were in the wrong
+  order; the drawn plot was not affected).
+- Five tutorials are website articles, under “Tutorials”, each with a
+  PDF and a DOI: a comprehensive tutorial, data preparation, model
+  comparison, group analysis, and clustering. “Resources” lists them
+  with their references, and the article pages carry Google Scholar
+  tags.
+
+## tna 1.5.11
+
+- No change to the package code. The equivalence tests
+  (`tests/equivalence/`, not part of the package build) follow the
+  2026-11-23 evidence audit: a reference that tna itself calls (igraph
+  in
+  [`communities()`](https://sonsoles.me/tna/reference/communities.md),
+  [`centralities()`](https://sonsoles.me/tna/reference/centralities.md),
+  [`summary()`](https://rdrr.io/r/base/summary.html),
+  [`cliques()`](https://sonsoles.me/tna/reference/cliques.md),
+  [`betweenness_network()`](https://sonsoles.me/tna/reference/betweenness_network.md),
+  [`as.igraph()`](https://r.igraph.org/reference/as.igraph.html);
+  [`graphics::hist()`](https://rdrr.io/r/graphics/hist.html); seqHMM’s
+  [`summary()`](https://rdrr.io/r/base/summary.html);
+  [`cluster::pam()`](https://rdrr.io/pkg/cluster/man/pam.html),
+  [`stats::hclust()`](https://rdrr.io/r/stats/hclust.html)) is declared
+  internal, with independent checks beside it (fast greedy communities,
+  PageRank by power iteration, RSP betweenness and diffusion centrality
+  from their papers, histogram counts, silhouette widths, edge lists);
+  Monte Carlo comparisons use one tolerance per number;
+  [`summary()`](https://rdrr.io/r/base/summary.html)‘s density (loops
+  counted, capped at 1) and mean distance (probabilities read as
+  lengths) are compared with the literature’s definitions and declared
+  pending the maintainers’ decision.
+
+## tna 1.5.10
+
+- [`reprune()`](https://sonsoles.me/tna/reference/reprune.md) returns
+  the model with its pruning active again, as documented and as
+  [`deprune()`](https://sonsoles.me/tna/reference/deprune.md) does. It
+  returned the pruning record (a list) instead, because its last line
+  was an assignment.
+
 ## tna 1.5.8
+
+CRAN release: 2026-11-16
 
 - [`permutation_test()`](https://sonsoles.me/tna/reference/permutation_test.md):
   comparing two models with scaled edge weights gives a message (class

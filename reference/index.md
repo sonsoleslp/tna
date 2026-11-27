@@ -69,6 +69,9 @@
 - [`plot_mosaic(`*`<group_tna>`*`)`](https://sonsoles.me/tna/reference/plot_mosaic.group_tna.md)
   : Plot State Frequencies as a Mosaic Between Two Groups
 
+- [`mosaic_test()`](https://sonsoles.me/tna/reference/mosaic_test.md) :
+  Test the Association of a Mosaic, With and Without Nesting
+
 - [`print(`*`<summary.group_tna>`*`)`](https://sonsoles.me/tna/reference/print.summary.group_tna.md)
   : Print a Summary of a Grouped Transition Network Analysis Model
 

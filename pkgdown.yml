@@ -3,6 +3,7 @@ pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
   articles/atna: atna.html
+  articles/cite-articles: cite-articles.html
   communities_and_cliques: communities_and_cliques.html
   complete_tutorial: complete_tutorial.html
   articles/ftna: ftna.html
@@ -10,8 +11,13 @@ articles:
   articles/model-validation: model-validation.html
   articles/new-docs: new-docs.html
   prepare_data: prepare_data.html
+  articles/tna-clustering: tna-clustering.html
+  articles/tna-data-preparation: tna-data-preparation.html
+  articles/tna-group-analysis: tna-group-analysis.html
+  articles/tna-model-comparison: tna-model-comparison.html
+  articles/tna-tutorial: tna-tutorial.html
   tna: tna.html
-last_built: 2026-11-16T21:01Z
+last_built: 2026-11-27T09:47Z
 urls:
   reference: https://sonsoles.me/tna/reference
   article: https://sonsoles.me/tna/articles

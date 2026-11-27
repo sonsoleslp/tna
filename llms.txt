@@ -336,6 +336,9 @@ summary(comparison, what = "centralities")
 - [`plot_mosaic(`*`<group_tna>`*`)`](https://sonsoles.me/tna/reference/plot_mosaic.group_tna.md)
   : Plot State Frequencies as a Mosaic Between Two Groups
 
+- [`mosaic_test()`](https://sonsoles.me/tna/reference/mosaic_test.md) :
+  Test the Association of a Mosaic, With and Without Nesting
+
 - [`print(`*`<summary.group_tna>`*`)`](https://sonsoles.me/tna/reference/print.summary.group_tna.md)
   : Print a Summary of a Grouped Transition Network Analysis Model
 
@@ -619,21 +622,46 @@ summary(comparison, what = "centralities")
 
 # Articles
 
-### All vignettes
+### Vignettes
 
-- [Attention TNA](https://sonsoles.me/tna/articles/atna.md):
+- [How to prepare data for
+  tna](https://sonsoles.me/tna/articles/prepare_data.md):
+- [Using grouped sequence data with
+  tna](https://sonsoles.me/tna/articles/grouped_sequences.md):
 - [Finding cliques and communities with
   tna](https://sonsoles.me/tna/articles/communities_and_cliques.md):
 - [A showcase of the main tna
   functions](https://sonsoles.me/tna/articles/complete_tutorial.md):
+
+### Articles
+
+- [Attention TNA](https://sonsoles.me/tna/articles/atna.md):
 - [Frequency-based TNA](https://sonsoles.me/tna/articles/ftna.md):
-- [Using grouped sequence data with
-  tna](https://sonsoles.me/tna/articles/grouped_sequences.md):
 - [Validating a transition
   network](https://sonsoles.me/tna/articles/model-validation.md):
 - [tna — R Package
   Documentation](https://sonsoles.me/tna/articles/new-docs.md):
-- [How to prepare data for
-  tna](https://sonsoles.me/tna/articles/prepare_data.md):
-- [Getting started with the tna
-  package](https://sonsoles.me/tna/articles/tna.md):
+
+### Tutorials
+
+In-depth tutorials, each with a PDF and a DOI
+
+- [Transition network analysis with the tna R package: A comprehensive
+  tutorial](https://sonsoles.me/tna/articles/tna-tutorial.md):
+- [Preparing event data for transition network analysis with the tna R
+  package](https://sonsoles.me/tna/articles/tna-data-preparation.md):
+- [Comparing transition networks with the tna R package: Network, edge,
+  and centrality
+  differences](https://sonsoles.me/tna/articles/tna-model-comparison.md):
+- [Group analysis of transition networks with the tna R package:
+  Permutation tests and
+  bootstrapping](https://sonsoles.me/tna/articles/tna-group-analysis.md):
+- [Discovering subgroups with sequence clustering and transition network
+  analysis in the tna R
+  package](https://sonsoles.me/tna/articles/tna-clustering.md):
+
+### Resources
+
+Every tutorial with its reference and PDF
+
+- [Resources](https://sonsoles.me/tna/articles/cite-articles.md):

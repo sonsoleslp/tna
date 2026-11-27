@@ -3,6 +3,7 @@
 <url><loc>https://sonsoles.me/tna/LICENSE-text.html</loc></url>
 <url><loc>https://sonsoles.me/tna/LICENSE.html</loc></url>
 <url><loc>https://sonsoles.me/tna/articles/atna.html</loc></url>
+<url><loc>https://sonsoles.me/tna/articles/cite-articles.html</loc></url>
 <url><loc>https://sonsoles.me/tna/articles/communities_and_cliques.html</loc></url>
 <url><loc>https://sonsoles.me/tna/articles/complete_tutorial.html</loc></url>
 <url><loc>https://sonsoles.me/tna/articles/ftna.html</loc></url>
@@ -11,6 +12,11 @@
 <url><loc>https://sonsoles.me/tna/articles/model-validation.html</loc></url>
 <url><loc>https://sonsoles.me/tna/articles/new-docs.html</loc></url>
 <url><loc>https://sonsoles.me/tna/articles/prepare_data.html</loc></url>
+<url><loc>https://sonsoles.me/tna/articles/tna-clustering.html</loc></url>
+<url><loc>https://sonsoles.me/tna/articles/tna-data-preparation.html</loc></url>
+<url><loc>https://sonsoles.me/tna/articles/tna-group-analysis.html</loc></url>
+<url><loc>https://sonsoles.me/tna/articles/tna-model-comparison.html</loc></url>
+<url><loc>https://sonsoles.me/tna/articles/tna-tutorial.html</loc></url>
 <url><loc>https://sonsoles.me/tna/articles/tna.html</loc></url>
 <url><loc>https://sonsoles.me/tna/authors.html</loc></url>
 <url><loc>https://sonsoles.me/tna/index.html</loc></url>
@@ -44,6 +50,7 @@
 <url><loc>https://sonsoles.me/tna/reference/list_random_state_pools.html</loc></url>
 <url><loc>https://sonsoles.me/tna/reference/markov_order.html</loc></url>
 <url><loc>https://sonsoles.me/tna/reference/mmm_stats.html</loc></url>
+<url><loc>https://sonsoles.me/tna/reference/mosaic_test.html</loc></url>
 <url><loc>https://sonsoles.me/tna/reference/permutation_test.group_tna.html</loc></url>
 <url><loc>https://sonsoles.me/tna/reference/permutation_test.html</loc></url>
 <url><loc>https://sonsoles.me/tna/reference/plot.group_tna.html</loc></url>
