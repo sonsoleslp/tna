@@ -47,6 +47,7 @@ reference:
     - summary.group_tna
     - hist.group_tna
     - plot_mosaic.group_tna
+    - mosaic_test
     - print.summary.group_tna
     - plot_sequences
 
@@ -163,3 +164,33 @@ reference:
     - engagement_mmm
     - group_regulation
     - group_regulation_long
+
+articles:
+  - title: Vignettes
+    navbar: Vignettes
+    contents:
+      - prepare_data
+      - grouped_sequences
+      - communities_and_cliques
+      - complete_tutorial
+  - title: Articles
+    navbar: Articles
+    contents:
+      - articles/atna
+      - articles/ftna
+      - articles/model-validation
+      - articles/new-docs
+  - title: Tutorials
+    navbar: Tutorials
+    desc: In-depth tutorials, each with a PDF and a DOI
+    contents:
+      - articles/tna-tutorial
+      - articles/tna-data-preparation
+      - articles/tna-model-comparison
+      - articles/tna-group-analysis
+      - articles/tna-clustering
+  - title: Resources
+    navbar: Resources
+    desc: Every tutorial with its reference and PDF
+    contents:
+      - articles/cite-articles

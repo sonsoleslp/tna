@@ -4,7 +4,7 @@
 \alias{plot_mosaic.group_tna}
 \title{Plot State Frequencies as a Mosaic Between Two Groups}
 \usage{
-\method{plot_mosaic}{group_tna}(x, label, ...)
+\method{plot_mosaic}{group_tna}(x, label, actor = NULL, ...)
 }
 \arguments{
 \item{x}{A \code{group_tna} object.}
@@ -12,6 +12,12 @@
 \item{label}{An optional \code{character} string that can be provided to specify
 the grouping factor name if \code{x} was not constructed using a column name of
 the original data.}
+
+\item{actor}{An optional actor identifier for sequences nested in actors
+(for example, sessions in students or students in teams): a column name
+of the non-sequence data the model was built from, or a vector with one
+value per sequence of the grouped data. When given, the residuals allow
+for the nesting; see Details.}
 
 \item{...}{Ignored.}
 }
@@ -21,28 +27,52 @@ A \code{ggplot} object.
 \description{
 Plot State Frequencies as a Mosaic Between Two Groups
 }
+\section{Nested data}{
+
+The fill of each tile is its standardized (adjusted) Pearson residual,
+which treats every state occurrence as an independent observation. When
+the sequences are nested in actors, the occurrences of one actor resemble
+each other and these residuals are too large. With \code{actor}, the counts are
+taken actor by actor and each residual is divided by the square root of
+its design effect (the actor-level variance of the cell's contrast
+\verb{p_ij - p_i. p_.j} over its variance under simple random sampling), and
+the subtitle reports the second-order Rao-Scott test, an F statistic on
+fractional degrees of freedom, with the mean design effect (Rao & Scott,
+1984). A design effect of 1 means the nesting costs nothing. The method is
+ported from \code{mosaic_analysis(nested = TRUE)} of the Nestimate package.
+Missing states are left out of the nested counts.
+}
+
 \examples{
 model <- group_model(engagement, group = rep(1:3, length.out = 1000))
 plot_mosaic(model)
 
+# Sequences nested in 50 actors of 20 sequences each
+plot_mosaic(model, actor = rep(1:50, each = 20))
+
+}
+\references{
+Rao, J. N. K., & Scott, A. J. (1984). On chi-squared tests for multiway
+contingency tables with cell proportions estimated from survey data.
+\emph{The Annals of Statistics}, 12(1), 46--60. \doi{10.1214/aos/1176346391}
 }
 \seealso{
-Basic functions
-\code{\link{build_model}()},
-\code{\link{hist.group_tna}()},
-\code{\link{hist.tna}()},
-\code{\link{plot.group_tna}()},
-\code{\link{plot.tna}()},
-\code{\link{plot_frequencies}()},
-\code{\link{plot_frequencies.group_tna}()},
-\code{\link{plot_mosaic}()},
-\code{\link{plot_mosaic.tna_data}()},
-\code{\link{print.group_tna}()},
-\code{\link{print.summary.group_tna}()},
-\code{\link{print.summary.tna}()},
-\code{\link{print.tna}()},
-\code{\link{summary.group_tna}()},
-\code{\link{summary.tna}()},
+Basic functions:
+\code{\link[=build_model]{build_model()}},
+\code{\link[=hist.group_tna]{hist.group_tna()}},
+\code{\link[=hist.tna]{hist.tna()}},
+\code{\link[=plot.group_tna]{plot.group_tna()}},
+\code{\link[=plot.tna]{plot.tna()}},
+\code{\link[=plot_frequencies]{plot_frequencies()}},
+\code{\link[=plot_frequencies.group_tna]{plot_frequencies.group_tna()}},
+\code{\link[=plot_mosaic]{plot_mosaic()}},
+\code{\link[=plot_mosaic.tna_data]{plot_mosaic.tna_data()}},
+\code{\link[=print.group_tna]{print.group_tna()}},
+\code{\link[=print.summary.group_tna]{print.summary.group_tna()}},
+\code{\link[=print.summary.tna]{print.summary.tna()}},
+\code{\link[=print.tna]{print.tna()}},
+\code{\link[=summary.group_tna]{summary.group_tna()}},
+\code{\link[=summary.tna]{summary.tna()}},
 \code{\link{tna-package}}
 }
 \concept{basic}

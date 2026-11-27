@@ -1,0 +1,14 @@
+---
+title: "Resources"
+---
+
+Saqr, M., & López-Pernas, S. (2026). *Transition network analysis with the tna R package: A comprehensive tutorial*. tna. <https://doi.org/10.5281/zenodo.24581504> · [HTML](tna-tutorial.html) · [PDF](../pdf/tna-tutorial.pdf)
+
+Saqr, M., & López-Pernas, S. (2026). *Preparing event data for transition network analysis with the tna R package*. tna. <https://doi.org/10.5281/zenodo.24581494> · [HTML](tna-data-preparation.html) · [PDF](../pdf/tna-data-preparation.pdf)
+
+Saqr, M., & López-Pernas, S. (2026). *Comparing transition networks with the tna R package: Network, edge, and centrality differences*. tna. <https://doi.org/10.5281/zenodo.24581500> · [HTML](tna-model-comparison.html) · [PDF](../pdf/tna-model-comparison.pdf)
+
+Saqr, M., & López-Pernas, S. (2026). *Group analysis of transition networks with the tna R package: Permutation tests and bootstrapping*. tna. <https://doi.org/10.5281/zenodo.24581498> · [HTML](tna-group-analysis.html) · [PDF](../pdf/tna-group-analysis.pdf)
+
+Saqr, M., & López-Pernas, S. (2026). *Discovering subgroups with sequence clustering and transition network analysis in the tna R package*. tna. <https://doi.org/10.5281/zenodo.24581490> · [HTML](tna-clustering.html) · [PDF](../pdf/tna-clustering.pdf)
+

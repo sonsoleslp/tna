@@ -1400,7 +1400,10 @@ plot_mosaic.tna <- function(x, ...) {
 
 # from https://stackoverflow.com/questions/19233365/how-to-create-a-marimekko-mosaic-plot-in-ggplot2,
 # Based on the code by Jake Fisher and cpsyctc.
-plot_mosaic_ <- function(tab, xlab, ylab) {
+# `residuals` (an R x C matrix) replaces the Pearson residuals, for the
+# cluster-adjusted residuals of `plot_mosaic(actor = )`; `subtitle` reports
+# their test.
+plot_mosaic_ <- function(tab, xlab, ylab, residuals = NULL, subtitle = NULL) {
   n <- nrow(tab)
   m <- ncol(tab)
   rs <- .rowSums(tab, n, m)
@@ -1419,14 +1422,20 @@ plot_mosaic_ <- function(tab, xlab, ylab) {
       d[row, "freq"] <- tab[i, j]
     }
   }
-  d$row <- rep(dimnames(tab)[[1]], m)
-  d$col <- rep(dimnames(tab)[[2]], each = n)
+  # tiles run over the columns within each row: tile (i - 1) * m + j
+  d$row <- rep(dimnames(tab)[[1]], each = m)
+  d$col <- rep(dimnames(tab)[[2]], times = n)
   chisq <- suppressWarnings(stats::chisq.test(tab))
   df <- chisq$parameter
   chisqval <- chisq$statistic
   d$xcent <- (d$xmin + d$xmax) / 2
   d$ycent <- (d$ymin + d$ymax) / 2
-  d$stdres <- as.vector(t(chisq$stdres))
+  d$stdres <- as.vector(t(residuals %||% chisq$stdres))
+  fill_name <- ifelse_(
+    is.null(residuals),
+    "Standardized\nresidual",
+    "Cluster-adjusted\nresidual"
+  )
   ggplot2::ggplot(
     d,
     ggplot2::aes(
@@ -1439,8 +1448,9 @@ plot_mosaic_ <- function(tab, xlab, ylab) {
   ) +
   ggplot2::geom_rect(color = "black", show.legend = TRUE) +
   ggplot2::scale_fill_gradient2(
-    name = "Standardized\nresidual",
+    name = fill_name,
     oob = bound,
+    na.value = "grey85",
     low = "#D33F6A",
     high = "#4A6FE3",
     limits = c(-4, 4),
@@ -1470,7 +1480,7 @@ plot_mosaic_ <- function(tab, xlab, ylab) {
     ),
     axis.text.y = ggplot2::element_text(hjust = 1, vjust = 0.40)
   ) +
-  ggplot2::labs(x = xlab, y = ylab)
+  ggplot2::labs(x = xlab, y = ylab, subtitle = subtitle)
 }
 
 #' Create a Sequence Index Plot or a Distribution Plot
@@ -2238,7 +2248,12 @@ plot_frequencies.group_tna <- function(x, label, colors, width = 0.7,
 #'   the same length as the number of rows in the sequence data.
 #' @param label An optional `character` string that specifies a label for the
 #'   grouping variable when `group` is not a column name of the data.
+#' @param actor An optional `character` string giving the column name of the
+#'   (meta) data that identifies the actor of each sequence, or a vector of
+#'   actor identifiers with one value per sequence. When given, the
+#'   residuals allow for the nesting of the states in actors; see Details.
 #' @param ... Ignored.
+#' @inheritSection plot_mosaic.group_tna Nested data
 #' @return A `ggplot` object.
 #' @examples
 #' set.seed(1)
@@ -2255,11 +2270,13 @@ plot_frequencies.group_tna <- function(x, label, colors, width = 0.7,
 #' )
 #' plot_mosaic(sequence_data, group = "group")
 #'
-plot_mosaic.tna_data <- function(x, group, label = "Group", ...) {
+plot_mosaic.tna_data <- function(x, group, label = "Group", actor = NULL,
+                                 ...) {
   check_missing(x)
   check_class(x, "tna_data")
   check_missing(group)
   check_string(label)
+  check_actor(actor)
   n_group <- length(group)
   stopifnot_(
     n_group == nrow(x$sequence_data) || n_group == 1L,
@@ -2275,6 +2292,19 @@ plot_mosaic.tna_data <- function(x, group, label = "Group", ...) {
     group <- x$meta_data[[group]]
   }
   group <- ifelse_(is.factor(group), group, factor(group))
+  if (!is.null(actor)) {
+    counts <- data_mosaic_counts(x, group, actor)
+    nested <- rao_scott(counts)
+    return(
+      plot_mosaic_(
+        as.table(rowSums(counts, dims = 2L)),
+        xlab = label,
+        ylab = "State",
+        residuals = nested$residuals,
+        subtitle = rao_scott_label(nested$test)
+      )
+    )
+  }
   wide <- cbind(x$sequence_data, group)
   names(wide) <- c(names(x$sequence_data), ".group")
   long <- wide |>
@@ -2296,17 +2326,56 @@ plot_mosaic.tna_data <- function(x, group, label = "Group", ...) {
 #' @param label An optional `character` string that can be provided to specify
 #'   the grouping factor name if `x` was not constructed using a column name of
 #'   the original data.
+#' @param actor An optional actor identifier for sequences nested in actors
+#'   (for example, sessions in students or students in teams): a column name
+#'   of the non-sequence data the model was built from, or a vector with one
+#'   value per sequence of the grouped data. When given, the residuals allow
+#'   for the nesting; see Details.
 #' @param ... Ignored.
+#' @section Nested data:
+#' The fill of each tile is its standardized (adjusted) Pearson residual,
+#' which treats every state occurrence as an independent observation. When
+#' the sequences are nested in actors, the occurrences of one actor resemble
+#' each other and these residuals are too large. With `actor`, the counts are
+#' taken actor by actor and each residual is divided by the square root of
+#' its design effect (the actor-level variance of the cell's contrast
+#' `p_ij - p_i. p_.j` over its variance under simple random sampling), and
+#' the subtitle reports the second-order Rao-Scott test, an F statistic on
+#' fractional degrees of freedom, with the mean design effect (Rao & Scott,
+#' 1984). A design effect of 1 means the nesting costs nothing. The method is
+#' ported from `mosaic_analysis(nested = TRUE)` of the Nestimate package.
+#' Missing states are left out of the nested counts.
+#' @references
+#' Rao, J. N. K., & Scott, A. J. (1984). On chi-squared tests for multiway
+#' contingency tables with cell proportions estimated from survey data.
+#' *The Annals of Statistics*, 12(1), 46--60. \doi{10.1214/aos/1176346391}
 #' @return A `ggplot` object.
 #' @examples
 #' model <- group_model(engagement, group = rep(1:3, length.out = 1000))
 #' plot_mosaic(model)
 #'
-plot_mosaic.group_tna <- function(x, label, ...) {
+#' # Sequences nested in 50 actors of 20 sequences each
+#' plot_mosaic(model, actor = rep(1:50, each = 20))
+#'
+plot_mosaic.group_tna <- function(x, label, actor = NULL, ...) {
   check_missing(x)
   check_class(x, "group_tna")
+  check_actor(actor)
   label <- label %m% attr(x, "label")
   combined <- combine_data(x)
+  if (!is.null(actor)) {
+    counts <- group_mosaic_counts(x, actor)
+    nested <- rao_scott(counts)
+    return(
+      plot_mosaic_(
+        as.table(rowSums(counts, dims = 2L)),
+        xlab = label,
+        ylab = "State",
+        residuals = nested$residuals,
+        subtitle = rao_scott_label(nested$test)
+      )
+    )
+  }
   long <- tidyr::pivot_longer(combined, cols = !(!!rlang::sym(".group")))
   labels <- x[[1L]]$labels
   use_na <- ifelse_(attr(x, "na.rm"), "no", "ifany")

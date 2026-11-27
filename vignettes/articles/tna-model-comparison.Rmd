@@ -1,0 +1,693 @@
+---
+title: "Comparing transition networks with the tna R package: Network, edge, and centrality differences"
+author:
+  - name: Mohammed Saqr
+    url: https://saqr.me
+    orcid: 0000-0001-5881-3109
+    affiliation: University of Eastern Finland
+  - name: Sonsoles López-Pernas
+    url: https://sonsoles.me
+    orcid: 0000-0002-9621-1392
+    affiliation: University of Eastern Finland
+date: "2026-02-06"
+keywords: ["network comparison", "edge differences", "centrality", "transition network analysis", "R"]
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Comparing transition networks with the tna R package: Network, edge, and centrality differences}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(fig.width = 8, fig.height = 6, out.width = "100%",
+                      fig.align = "center", message = FALSE, warning = FALSE,
+                      comment = "")
+options(scipen = 999999999, digits = 2)
+```
+
+**Keywords:** network comparison; edge differences; centrality; transition network analysis; R
+
+
+
+```{r}
+#| label: setup
+#| include: false
+library("tna")
+```
+
+## Introduction
+
+Transition Network Analysis (TNA) has emerged as a methodologically rigorous framework for modeling behavioral processes as weighted directed networks, combining the temporal resolution of stochastic process mining with the structural analytic capacity of graph theory (Saqr, López-Pernas, Törmänen, et al., 2025). Since its introduction at LAK 2025, the framework has expanded rapidly: it now supports multiple model types—first-order Markov models, frequency-based transition models, co-occurrence.
+
+Transition network analysis is part of Dynalytics (Saqr, López-Pernas, & Misiejuk, 2026), a framework for the rigorous analytics of dynamical systems in which analysis and validation are inseparable. TNA applies that rigour to transition networks: bootstrapping tests the stability of each edge, case-dropping tests the stability of centralities, split-half reliability tests the internal consistency of the network, and permutation tests compare groups, conditions, and phases. A pattern is reported or refuted based on a rigorous statistical test matching the claims.
+
+This is the companion tutorial to the [main TNA tutorial](https://pak.dynasite.org/tna/articles/tna-tutorial.html), focusing on **pairwise model comparison** using the `compare()` function. We assume you have already worked through the main tutorial and understand the basics of building a TNA model.
+
+A single TNA model describes one set of transition dynamics. But most research questions involve *two* models --- high vs. low achievers, pre vs. post intervention, treatment vs. control. Visual inspection can suggest differences, but cannot tell you whether a 3% weight gap is meaningful or which of two nearly-equal edges is actually stronger. `compare()` quantifies what changed, by how much, and where, so that you can report precise differences rather than eyeball them.
+
+This tutorial works through comparison at three levels of resolution:
+
+1. **Network-level properties** --- are the two networks structurally different? One might be denser, more centralized, or more reciprocal, and these whole-network differences would be invisible if you only compared individual edges.
+2. **Edge-level differences** --- which specific transitions changed and by how much? This includes the raw difference matrix, 16 per-edge metrics, summary statistics that condense overall divergence into reportable numbers, and visualizations (heatmaps, scatterplots, density plots).
+3. **Centrality** --- did states change roles? A state that acts as a bridge in one group may be peripheral in the other, and centrality differences reveal these structural role shifts.
+
+The `compare()` function returns seven components that map onto these levels:
+
+| Component | What It Contains |
+|---|---|
+| `$network_metrics` | 13 network-level structural properties |
+| `$difference_matrix` | Element-wise difference ($x - y$) |
+| `$edge_metrics` | 16 edge-level comparison metrics |
+| `$summary_metrics` | 22 aggregate divergence metrics across 5 categories |
+| `$matrices` | The (optionally scaled) input matrices |
+| `$centrality_differences` | Per-node centrality differences across 9 measures |
+| `$centrality_correlations` | Cross-model centrality rank correlations |
+
+**Companion tutorials:**
+
+- [TNA Main Tutorial](https://pak.dynasite.org/tna/articles/tna-tutorial.html) --- building and analyzing a single TNA model
+- [TNA Group Analysis](https://pak.dynasite.org/tna/articles/tna-group-analysis.html) --- group comparisons, permutation testing, and bootstrapping
+- [TNA Clustering](https://pak.dynasite.org/tna/articles/tna-clustering.html) --- data-driven clustering of sequences
+- [Preparing Data for TNA](https://pak.dynasite.org/tna/articles/tna-data-preparation.html) --- data import and preparation
+
+### Installation
+
+The `tna` package is the only package required. Install from CRAN:
+
+```{r}
+#| label: install-cran
+#| eval: false
+install.packages("tna")
+```
+
+Or install the development version from GitHub:
+
+```{r}
+#| label: install-github
+#| eval: false
+# install.packages("remotes")
+remotes::install_github("sonsoleslp/tna")
+```
+
+## Setup: Building Two Models to Compare
+
+We use the built-in `group_regulation_long` dataset and build group-level TNA models for High and Low achievers. This gives us two models with different transition structures.
+
+```{r}
+#| label: prepare-data
+# Load the built-in collaborative regulation dataset
+data("group_regulation_long")
+
+# Convert to sequences, preserving the Achiever metadata column
+prepared_data <- prepare_data(
+  group_regulation_long,
+  action = "Action",
+  actor = "Actor",
+  time = "Time"
+)
+
+# Build separate TNA models for High and Low achievers
+gtna <- group_tna(prepared_data, group = "Achiever")
+```
+
+The simplest way to call `compare()` is to pass the group TNA object directly. If the object has more than two groups, it picks the first two by default. You can also specify which groups to compare with `i` and `j` (by name or index):
+
+```{r}
+#| label: compare
+# Pass the group object directly; compares the first two groups
+comp <- tna::compare(gtna, measures = c("OutStrength", "InStrength", "ClosenessIn", "ClosenessOut", "Closeness", "Betweenness", "BetweennessRSP", "Diffusion", "Clustering"))
+```
+
+::: {.callout-tip title="Selecting Specific Groups or Comparing Individual Models"}
+
+
+```{r}
+#| label: compare-other
+#| eval: false
+# Pick specific groups by name or index
+comp <- compare(gtna, i = "High", j = "Low")
+
+# Compare two individual tna models directly
+comp <- compare(gtna$High, gtna$Low)
+```
+:::
+
+## Network Plots
+
+Plotting the two networks side by side is the fastest way to get a sense of whether they look similar or different --- before committing to any specific metric. Look for which transitions are strongest, which states are most active, and whether the two networks share the same dominant pathways. The `minimum` argument hides edges below a threshold, and `cut` fades edges below a second threshold, so the dominant structure stands out.
+
+```{r}
+#| label: fig-group-networks
+#| fig-cap: "Transition networks for High and Low achievers"
+#| fig-width: 6
+#| fig-height: 6
+#| fig.show: "hold"
+#| out.width: "49.0%"
+# Side-by-side network plots
+plot(gtna, minimum = 0.05, cut = 0.1)
+```
+
+### Difference Network
+
+Side-by-side plots make it hard to compare specific edges because the eye has to jump between two layouts. `plot_compare()` solves this by overlaying both networks on the same node positions, coloring each edge by which group uses it more. This makes it immediately clear which behavioral pathways distinguish the groups.
+
+```{r}
+#| label: fig-plot-compare
+#| fig-cap: "Network overlay: edges colored by direction of difference"
+#| fig-width: 8
+#| fig-height: 8
+# Overlay both networks; edge color shows direction of difference
+plot_compare(gtna$High, gtna$Low, minimum = 0.01)
+```
+
+## Network Metrics {#sec-network-metrics}
+
+Before looking at individual edges, it is worth checking whether the two networks differ in overall structure. Two models can share similar average edge weights yet differ in how connections are distributed --- one may route behavior through a few hub states (high centralization) while the other spreads transitions more evenly (high density, low centralization). `$network_metrics` reports 13 structural properties for each model, side by side, so you can spot these architectural differences early.
+
+```{r}
+#| label: network-metrics
+# 13 network-level properties, one value per model
+comp$network_metrics
+```
+
+| Metric | What It Tells You |
+|---|---|
+| **Node Count** | Whether both models have the same state space |
+| **Edge Count** | Network complexity; more edges = more interconnected |
+| **Network Density** | Proportion of possible edges that exist |
+| **Mean Distance** | Average shortest path length between states |
+| **Mean/SD Out-Strength** | Average and variability of outgoing transition weight per node |
+| **Mean/SD In-Strength** | Average and variability of incoming transition weight per node |
+| **Mean/SD Out-Degree** | Average and variability of outgoing connections per node |
+| **Centralization (Out/In-Degree)** | Whether connections are dominated by a few hub nodes (higher = more hub-like) |
+| **Reciprocity** | Proportion of mutual (bidirectional) edges |
+
+If two models differ on these properties, it tells you the groups have fundamentally different behavioral architectures --- not just different strengths on the same pathways.
+
+## Edge-Level Comparisons
+
+Network metrics tell you *whether* the two networks differ structurally, but not *where*. If density or centralization differs, you need to know which specific transitions drive that difference. The `compare()` output includes three edge-level components for this: a difference matrix, a table of 16 per-edge metrics, and 22 summary metrics that aggregate across all edges.
+
+### The Difference Matrix
+
+The `$difference_matrix` is the starting point for edge-level comparison --- it shows exactly which transitions are stronger in which group. The matrix is the element-wise subtraction ($x_{ij} - y_{ij}$), so positive values are transitions stronger in the first model and negative values are transitions stronger in the second. For example, if high achievers transition from Planning to Monitoring more often while low achievers cycle within Monitoring, those cells will have opposite signs. Rows are source states, columns are target states.
+
+```{r}
+#| label: difference-matrix
+# Element-wise: High minus Low (positive = stronger in High)
+comp$difference_matrix
+```
+
+### Difference Heatmap
+
+With many states, scanning a numeric matrix for patterns is slow. The heatmap makes structure visible: clusters of same-colored cells in a row mean one group has systematically stronger outgoing transitions from that state, which indicates the state plays a different role for each group. Isolated intense cells point to specific transitions that distinguish the groups.
+
+```{r}
+#| label: fig-heatmap-diff
+#| fig-cap: "Difference heatmap: blue = stronger in High, red = stronger in Low"
+#| fig-width: 8
+#| fig-height: 7
+# Difference heatmap
+plot(comp, type = "heatmap", population = "difference")
+```
+
+### Scatterplot
+
+The heatmap and difference matrix show *which* edges differ, but not whether the two models agree on the overall pattern of transition weights. The scatterplot answers that: each point is one edge, plotted by its weight in both models, and the correlation coefficient printed on the plot quantifies overall linear agreement. A Pearson $r$ above 0.9 indicates that both models prioritize the same transitions --- they share the same structure at different intensities. A low $r$ means the models disagree about which transitions matter. Points far from the diagonal are the specific edges driving any disagreement; these are candidates for closer inspection in the edge metrics table.
+
+```{r}
+#| label: fig-scatter-pearson
+#| fig-cap: "Edge weight scatterplot with Pearson correlation"
+#| fig-width: 7
+#| fig-height: 7
+# Each point is one edge; diagonal = identical weights
+plot(comp, type = "scatterplot", method = "pearson")
+```
+
+::: {.callout-tip title="Scatterplot with Other Correlation Methods"}
+
+
+The `method` argument can also be `"spearman"` (rank-based, robust to outliers), `"kendall"` (concordance-based), or `"distance"` (detects nonlinear relationships).
+
+```{r}
+#| label: fig-scatter-spearman
+#| fig-cap: "Edge weight scatterplot with Spearman rank correlation"
+#| fig-width: 6
+#| fig-height: 4
+# Rank-based correlation, robust to outliers
+plot(comp, type = "scatterplot", method = "spearman")
+```
+:::
+
+### Weight Density
+
+The difference matrix and scatterplot compare individual edges, but two models can have similar edge-by-edge profiles yet distribute their total probability very differently. The density plot reveals this: if one group concentrates its weight on a few dominant transitions (peaked, long-tailed distribution) while the other spreads weight more evenly (flatter distribution), the groups differ in behavioral diversity even when their strongest edges agree. This connects directly to the CV Ratio in the summary metrics --- a ratio far from 1.0 means unequal dispersion, and the density plot shows where that dispersion difference comes from.
+
+```{r}
+#| label: fig-weight-density
+#| fig-cap: "Distribution of edge weights in both models"
+#| fig-width: 6
+#| fig-height: 4
+# Overlay of weight distributions
+plot(comp, type = "weight_density")
+```
+
+::: {.callout-tip title="Summary of All Plot Options"}
+
+
+| `type` | `population` options | `method` options | What It Shows |
+|---|---|---|---|
+| `"heatmap"` | `"difference"`, `"x"`, `"y"` | --- | Edge weight matrices as color grids |
+| `"scatterplot"` | --- | `"pearson"`, `"spearman"`, `"kendall"`, `"distance"` | Edge weights plotted against each other |
+| `"centrality_heatmap"` | --- | --- | Centrality differences by state and measure |
+| `"weight_density"` | --- | --- | Overlaid weight distributions |
+
+All plot types accept `name_x` and `name_y` to label the two models in the plot.
+:::
+
+### Edge Metrics Table
+
+A raw difference of 0.05 between edges weighted 0.06 and 0.01 is a very different situation from the same 0.05 between edges weighted 0.50 and 0.45 --- the first is a fivefold change, the second is a 10% shift. The `$edge_metrics` table ($n^2$ rows, 16 columns) provides multiple ways to quantify each edge's difference so you can distinguish these cases. Sorting by `absolute_difference` identifies the transitions with the largest raw gaps; sorting by `relative_difference` or `similarity_strength_index` surfaces proportionally large changes that raw magnitude would miss. Here are the edges with the largest absolute differences:
+
+```{r}
+#| label: edge-metrics-top
+# Edges sorted by largest absolute difference
+edge_sorted <- comp$edge_metrics[order(-comp$edge_metrics$absolute_difference), ]
+edge_sorted[, c("source", "target", "weight_x", "weight_y",
+                        "raw_difference", "absolute_difference",
+                        "relative_difference", "rank_difference")]
+   
+```
+
+#### Which Edge Metric for Which Question?
+
+| Question | Best Metric | Why |
+|---|---|---|
+| Which direction is the difference? | `raw_difference` | Preserves sign |
+| How large is the difference? | `absolute_difference` | Simple, interpretable |
+| Is this edge *proportionally* different? | `relative_difference` | Normalizes by magnitude |
+| How many times stronger? | `similarity_strength_index` | Multiplicative ratio |
+| What % change from baseline? | `difference_index` | Percentage change from model $y$ |
+| Did the edge change in *rank order*? | `rank_difference` | Ordinal, robust to outliers |
+| Is the edge at the same percentile? | `percentile_difference` | Distribution-based |
+| Proportional comparison with zeros? | `logarithmic_ratio` | Handles zeros gracefully |
+| Did relative position change? | `standardized_score_inflation` | Compares z-scores |
+
+::: {.callout-note title="Edge Metric Definitions"}
+
+
+**`raw_difference`**: $w^x_{ij} - w^y_{ij}$ --- the signed difference. Positive = stronger in model $x$.
+
+**`absolute_difference`**: $|w^x_{ij} - w^y_{ij}|$ --- unsigned magnitude of difference.
+
+**`squared_difference`**: $(w^x_{ij} - w^y_{ij})^2$ --- penalizes large differences disproportionately.
+
+**`relative_difference`**: $\frac{|w^x_{ij} - w^y_{ij}|}{w^x_{ij} + w^y_{ij}}$ --- normalized by combined magnitude. Range: $[0, 1]$. A difference of 0.01 between edges of weight 0.02 and 0.01 (relative = 0.33) is more meaningful than the same 0.01 between 0.50 and 0.49 (relative = 0.01).
+
+**`similarity_strength_index`**: $\frac{w^x_{ij}}{w^y_{ij}}$ --- multiplicative ratio. Value of 2.0 = edge is twice as strong in model $x$.
+
+**`difference_index`**: $\frac{w^x_{ij} - w^y_{ij}}{w^y_{ij}}$ --- percentage change from model $y$.
+
+**`rank_difference`**: $|\text{rank}(w^x_{ij}) - \text{rank}(w^y_{ij})|$ --- ordinal comparison regardless of absolute values.
+
+**`percentile_difference`**: $|F_x(w^x_{ij}) - F_y(w^y_{ij})|$ --- ECDF-based. Range: $[0, 1]$.
+
+**`logarithmic_ratio`**: $\log(1+w^x_{ij}) - \log(1+w^y_{ij})$ --- proportional comparison that handles zeros.
+
+**`standardized_weight_x` / `standardized_weight_y`**: Z-scores within each model: $z^x_{ij} = (w^x_{ij} - \bar{w}^x) / \sigma_{w^x}$.
+
+**`standardized_score_inflation`**: $z^x_{ij} / z^y_{ij}$ --- ratio of standardized weights.
+:::
+
+::: callout-warning
+### NaN and Inf Values in Edge Metrics
+
+Several metrics involve division and produce `NaN` or `Inf` when denominators are zero:
+
+- **`similarity_strength_index`** and **`difference_index`**: `Inf` when $w^y = 0$
+- **`standardized_score_inflation`**: `Inf` or `NaN` when $z^y = 0$
+- **`relative_difference`**: `NaN` when both weights are zero
+
+These occur for edges that exist in only one model. Filter before aggregation (e.g., `dplyr::filter(is.finite(similarity_strength_index))`).
+:::
+
+### Summary Metrics {#sec-summary-metrics}
+
+Edge-level metrics tell you about specific transitions, but a paper or presentation often needs a single number: "how different are these two networks?" The `$summary_metrics` table condenses all edge-level differences into 22 aggregate measures across 5 categories. You can report MAD or Bray-Curtis for overall magnitude, Pearson or Spearman for pattern similarity, or Jaccard and Dice for distributional overlap --- each captures a different aspect of divergence.
+
+```{r}
+#| label: summary-metrics
+# 22 aggregate metrics across 5 categories
+comp$summary_metrics
+```
+
+#### Which Summary Metric for Which Research Question?
+
+| Research Question | Recommended Metrics | Why |
+|---|---|---|
+| How different are the models overall? | MAD, RMSD, Bray-Curtis | Intuitive, interpretable magnitudes |
+| Are differences concentrated or spread? | Compare MAD vs RMSD, Max Abs. Diff. | RMSD >> MAD = concentrated in few edges |
+| Do models share the same pattern? | Pearson, Spearman, Cosine | Pattern similarity, scale-invariant |
+| How similar are the weight distributions? | Jaccard, Dice, RV | Overlap-based, bounded [0,1] |
+| Is there a nonlinear relationship? | Distance correlation | Detects nonlinear dependencies |
+| As a percentage of baseline? | Rel. Mean Abs. Diff., Bray-Curtis | Normalized, percentage-like |
+| Is one model more heterogeneous? | CV Ratio | Relative dispersion comparison |
+| Do models agree on priority ordering? | Rank Agreement, Kendall | Ordinal, robust to outliers |
+
+::: {.callout-note title="Weight Deviations --- Formulas and Details (6 metrics)"}
+
+
+These metrics quantify the typical magnitude of edge-level differences.
+
+**Mean Abs. Diff.:**
+$$\text{MAD} = \frac{1}{n^2} \sum_{i,j} |w^x_{ij} - w^y_{ij}|$$
+The average absolute difference across all edges. Range: $[0, \infty)$. Value of 0 means identical models.
+
+**Median Abs. Diff.:** The median of $|w^x_{ij} - w^y_{ij}|$. More robust to outliers than the mean. If MAD $\gg$ median, a few edges dominate the overall difference.
+
+**RMS Diff.:**
+$$\text{RMSD} = \sqrt{\frac{1}{n^2} \sum_{i,j} (w^x_{ij} - w^y_{ij})^2}$$
+Penalizes large differences disproportionately. If RMSD $\gg$ MAD, the difference is concentrated in a few edges.
+
+**Max Abs. Diff.:**
+$$\max_{i,j} |w^x_{ij} - w^y_{ij}|$$
+The single largest edge difference --- a quick worst-case check.
+
+**Rel. Mean Abs. Diff.:**
+$$\frac{\text{MAD}}{\frac{1}{n^2} \sum_{i,j} |w^y_{ij}|}$$
+MAD as a proportion of the baseline weight magnitude. A value of 0.29 means the average edge differs by 29%.
+
+**CV Ratio:**
+$$\frac{\text{CV}(w^x)}{\text{CV}(w^y)} = \frac{\sigma_{w^x} / \bar{w}^x}{\sigma_{w^y} / \bar{w}^y}$$
+Compares relative dispersion. Value of 1.0 = same spread; > 1 = model $x$ more heterogeneous.
+:::
+
+::: {.callout-note title="Correlations --- Formulas and Details (4 metrics)"}
+
+
+These assess whether both models agree on the *pattern* of edge weights, independent of absolute magnitudes.
+
+**Pearson:**
+$$r = \frac{\sum (w^x_{ij} - \bar{w}^x)(w^y_{ij} - \bar{w}^y)}{\sqrt{\sum(w^x_{ij} - \bar{w}^x)^2 \cdot \sum(w^y_{ij} - \bar{w}^y)^2}}$$
+Linear correlation. Range: $[-1, 1]$. Sensitive to outliers.
+
+**Spearman:**
+$$\rho = 1 - \frac{6 \sum d^2_{ij}}{n^2(n^4 - 1)}$$
+Rank-based correlation, robust to outliers. Answers: "Do the models agree on which edges are strongest?"
+
+**Kendall:**
+$$\tau = \frac{C - D}{\binom{n^2}{2}}$$
+Concordance-based. More robust than Spearman for small samples and tied values.
+
+**Distance:** The distance correlation of Székely et al. (2007). Detects *nonlinear* dependencies. Range: $[0, 1]$. A value of 0 implies statistical independence.
+
+**Important:** Correlation $\neq$ agreement. Two models can correlate at $r = 0.99$ yet differ systematically. A uniformly scaled version of model $y$ gives perfect correlation but every edge weight is different. Always pair correlation metrics with deviation metrics (MAD, RMSD).
+:::
+
+::: {.callout-note title="Dissimilarities --- Formulas and Details (5 metrics)"}
+
+
+These quantify the *distance* between two models. Larger = more different.
+
+**Euclidean:**
+$$d_E = \sqrt{\sum_{i,j} (w^x_{ij} - w^y_{ij})^2}$$
+Straight-line distance. Sensitive to outlier edges.
+
+**Manhattan:**
+$$d_M = \sum_{i,j} |w^x_{ij} - w^y_{ij}|$$
+Sum of absolute differences (L1 norm). Less sensitive to outliers. Manhattan = $n^2 \times$ MAD.
+
+**Canberra:**
+$$d_C = \sum_{i,j} \frac{|w^x_{ij} - w^y_{ij}|}{|w^x_{ij}| + |w^y_{ij}|}$$
+Per-edge normalization before summing. Range: $[0, n^2]$.
+
+**Bray-Curtis:**
+$$d_{BC} = \frac{\sum |w^x_{ij} - w^y_{ij}|}{\sum (w^x_{ij} + w^y_{ij})}$$
+Proportion of total weight that differs. Range: $[0, 1]$. A value of 0.14 = 14% of weight is allocated differently.
+
+**Frobenius:**
+$$\|W^x - W^y\|_F = \sqrt{\sum_{i,j} (w^x_{ij} - w^y_{ij})^2}$$
+Matrix norm, divided by $\sqrt{n/2}$ for normalization.
+:::
+
+::: {.callout-note title="Similarities --- Formulas and Details (5 metrics)"}
+
+
+These quantify how *alike* two models are. Larger = more similar.
+
+**Cosine:**
+$$\cos(\theta) = \frac{\sum w^x_{ij} \cdot w^y_{ij}}{\sqrt{\sum (w^x_{ij})^2} \cdot \sqrt{\sum (w^y_{ij})^2}}$$
+Directional alignment. Range: $[-1, 1]$. Value of 1 = identical patterns regardless of scale.
+
+**Jaccard (weighted):**
+$$J = \frac{\sum \min(w^x_{ij}, w^y_{ij})}{\sum \max(w^x_{ij}, w^y_{ij})}$$
+Overlap relative to union. Range: $[0, 1]$. Sensitive to absolute differences.
+
+**Dice:**
+$$D = \frac{2 \sum \min(w^x_{ij}, w^y_{ij})}{\sum w^x_{ij} + \sum w^y_{ij}}$$
+Emphasizes shared elements. Mathematically: $D = 2J/(1+J)$.
+
+**Overlap:**
+$$O = \frac{\sum \min(w^x_{ij}, w^y_{ij})}{\min(\sum w^x_{ij}, \sum w^y_{ij})}$$
+Normalizes by the smaller total. Useful when models have very different total weight.
+
+**RV Coefficient:** Multivariate generalization of squared Pearson correlation for matrices (Robert & Escoufier, 1976). Range: $[0, 1]$. Considers full matrix structure.
+:::
+
+::: {.callout-note title="Pattern Similarities --- Details (2 metrics)"}
+
+
+**Rank Agreement:** Proportion of edge pairs where both models agree on relative ordering. Range: $[0, 1]$. Value of 1 = identical priority structure.
+
+**Sign Agreement:** Proportion of edges where the sign relative to the mean is the same. Range: $[0, 1]$. Value of 0.94 = 94% of edges are on the same side of their respective means.
+:::
+
+## Centrality {#sec-centrality}
+
+Network and edge metrics compare the *connections* between states. Centrality shifts the focus to the *states themselves*: did any state change its structural role between groups? A state that acts as a bridge (high betweenness) in one group may be peripheral in the other --- meaning the groups route their behavior through different hubs. A state that gains outstrength has become a more dominant launching point. `compare()` provides three centrality-related outputs: a table of per-node differences, a heatmap visualization, and cross-model correlations.
+
+### Centrality Differences
+
+To identify *which* states changed roles and *how*, check `$centrality_differences`. Each row is one state--measure combination, with columns for each model's value and their difference. A positive difference means the state has higher centrality in the first model; negative means higher in the second.
+
+```{r}
+#| label: centrality-differences
+# Centrality values and differences: 9 measures × 9 states = 81 rows
+comp$centrality_differences
+```
+
+The 9 centrality measures:
+
+| Measure | What It Captures |
+|---|---|
+| **OutStrength** | Total outgoing transition probability. Higher = stronger outgoing transitions |
+| **InStrength** | Total incoming transition probability. Higher = more frequently transitioned *to* |
+| **ClosenessIn** | How quickly a state can be reached from all others. Higher = more accessible |
+| **ClosenessOut** | How quickly all others can be reached from this state. Higher = better launching point |
+| **Closeness** | Combined in/out closeness. Higher = more central overall |
+| **Betweenness** | Shortest paths passing through the state. Higher = more of a bridge |
+| **BetweennessRSP** | Randomized shortest-path betweenness. Considers near-optimal paths too |
+| **Diffusion** | How broadly influence spreads from this state. Higher = more influential |
+| **Clustering** | Local clustering coefficient. Higher = neighbors tend to connect to each other |
+
+### Centrality Heatmap
+
+The heatmap maps all centrality differences at once. Rows (states) with consistently strong colors have changed roles across the board; isolated bright cells point to specific state--measure shifts. Each cell is one state--measure combination; the color intensity shows how large the difference is.
+
+```{r}
+#| label: fig-centrality-heatmap
+#| fig-cap: "Centrality differences: positive = higher in first model, negative = higher in second"
+#| fig-width: 6
+#| fig-height: 6
+# Heatmap of centrality differences across all states and measures
+plot(comp, type = "centrality_heatmap")
+```
+
+### Centrality Correlations
+
+The per-state differences show individual shifts, but you may also want to know whether the overall *hierarchy* of states is preserved. `$centrality_correlations` reports, for each centrality measure, the Pearson correlation of its values across states between the two models. High correlation means both groups agree on which states are important --- the same hierarchy at different magnitudes. Low correlation means the groups organize around different states entirely.
+
+```{r}
+#| label: centrality-correlations
+# How consistently do states maintain their centrality rankings?
+comp$centrality_correlations
+```
+
+- **High correlation** (e.g., OutStrength at `r round(comp$centrality_correlations$correlation[comp$centrality_correlations$centrality == "OutStrength"], 2)`) --- states keep similar structural roles in both models.
+- **Low correlation** (e.g., Betweenness at `r round(comp$centrality_correlations$correlation[comp$centrality_correlations$centrality == "Betweenness"], 2)`) --- structural roles are reshuffled. A state that acts as a bridge in one model may be peripheral in the other.
+
+When correlations are low, check `$centrality_differences` to see *which* states changed roles and *how*.
+
+## Scaling Options {#sec-scaling}
+
+The `scaling` argument in `compare()` transforms both matrices before comparison. This matters when comparing **different types of TNA models** that live on different scales --- for example, a relative (probability) TNA versus a frequency-based model, or an absolute TNA versus a fitted TNA. Raw values are not directly comparable in those cases, and scaling puts both matrices on a common footing.
+
+```{r}
+#| label: scaling-comparison
+# Compare raw vs minmax-scaled summary metrics side by side
+comp_raw <- compare(gtna, i = "High", j = "Low", scaling = "none")
+comp_minmax <- compare(gtna, i = "High", j = "Low", scaling = "minmax")
+
+# Merge for comparison
+merged <- merge(
+  comp_raw$summary_metrics,
+  comp_minmax$summary_metrics,
+  by = c("category", "metric"),
+  suffixes = c("_raw", "_minmax")
+)
+merged
+```
+
+The available scaling methods:
+
+| Method | Formula | Best For |
+|---|---|---|
+| `"none"` | No transformation (default) | Comparing models on the same scale (e.g., two relative TNA models) |
+| `"minmax"` | $\frac{w - \min(w)}{\max(w) - \min(w)}$ | Normalizing to $[0, 1]$; comparing models with different weight ranges (e.g., frequency vs. probability) |
+| `"rank"` | Min-max normalization of ranks | Ordinal comparison; robust to outliers and nonlinear relationships |
+| `"zscore"` | $\frac{w - \bar{w}}{\sigma_w}$ | Standardizing to mean 0, SD 1; comparing relative positions |
+| `"log"` | $\log(w)$ | Skewed distributions with strictly positive weights |
+| `"log1p"` | $\log(1 + w)$ | Skewed distributions that may include zeros (e.g., frequency models) |
+| `"softmax"` | $\frac{e^{w_i}}{\sum_j e^{w_j}}$ | Converting to probability-like scale; useful for frequency or absolute TNA models |
+| `"quantile"` | Empirical CDF via `stats::ecdf()` | Purely distributional comparison; fully nonparametric |
+
+::: callout-tip
+### When to Use Scaling
+
+**Use `"none"` (default) when:** Both models are on the same scale --- the most common scenario (e.g., comparing two relative TNA models from different groups or time periods).
+
+**Use scaling when:** You are comparing models of different types (e.g., a frequency TNA vs. a relative TNA, or an absolute TNA vs. a fitted TNA), where raw weights are on fundamentally different scales.
+:::
+
+::: callout-warning
+### Scaling Caveats
+
+- **`"zscore"`** produces negative values, which can cause errors in centrality computations that require non-negative weights.
+- **`"log"`** requires strictly positive weights (no zeros). Use `"log1p"` instead if your matrix contains zeros.
+- Scaling changes the *magnitude* of all downstream metrics. Summary metrics from scaled matrices are not directly comparable to those from unscaled matrices.
+:::
+
+## From Comparison to Significance {#sec-significance}
+
+::: {.callout-note title="Nested data"}
+The tests in this tutorial treat every sequence as independent. When sequences are nested in a higher unit, such as several sessions per student or students in teams (the 2,000 students of `group_regulation_long` work in 200 teams of 10, recorded in `Group`), `bootstrap()`, `permutation_test()`, `estimate_cs()` and `reliability()` take an `actor` argument that resamples whole units instead, and `mosaic_test()` gives the tests of a mosaic that allow for the nesting. Their help pages, such as [`bootstrap()`](https://pak.dynasite.org/tna/reference/bootstrap.html) and [`mosaic_test()`](https://pak.dynasite.org/tna/reference/mosaic_test.html), show how.
+:::
+
+`compare()` tells you *how much* two models differ, but not whether those differences are statistically significant. A difference of 0.05 in a transition probability could be real or could be sampling noise. The `permutation_test()` function tests this by randomly reassigning group labels thousands of times to build a null distribution.
+
+```{r}
+#| label: significance-example
+#| cache: true
+set.seed(265)
+# Permutation test: which differences exceed chance?
+perm <- permutation_test(gtna, iter = 500)
+
+# Significant edges
+perm_results <- perm[[1]]
+sig_edges <- perm_results$edges$stats[perm_results$edges$stats$p_value < 0.05, ]
+sig_edges[order(-abs(sig_edges$effect_size)), ]
+```
+
+The recommended workflow: use `compare()` to find *where* and *how much* models differ, then `permutation_test()` to check *which differences are statistically reliable*. See the [Group Analysis tutorial](https://pak.dynasite.org/tna/articles/tna-group-analysis.html) for full treatment of permutation testing and bootstrapping.
+
+::: callout-note
+### Magnitude ≠ Significance
+
+A large difference may not be significant if it falls within the range of chance variation. A small difference can be significant if the null distribution is tight. Always pair `compare()` with `permutation_test()` for inferential claims.
+:::
+
+## Quick Reference {#sec-reference}
+
+### Summary Metrics
+
+| Category | Metric | Range | Value When Identical |
+|---|---|---|---|
+| Weight Deviations | Mean Abs. Diff. | $[0, \infty)$ | 0 |
+| Weight Deviations | Median Abs. Diff. | $[0, \infty)$ | 0 |
+| Weight Deviations | RMS Diff. | $[0, \infty)$ | 0 |
+| Weight Deviations | Max Abs. Diff. | $[0, \infty)$ | 0 |
+| Weight Deviations | Rel. Mean Abs. Diff. | $[0, \infty)$ | 0 |
+| Weight Deviations | CV Ratio | $(0, \infty)$ | 1 |
+| Correlations | Pearson | $[-1, 1]$ | 1 |
+| Correlations | Spearman | $[-1, 1]$ | 1 |
+| Correlations | Kendall | $[-1, 1]$ | 1 |
+| Correlations | Distance | $[0, 1]$ | 1 |
+| Dissimilarities | Euclidean | $[0, \infty)$ | 0 |
+| Dissimilarities | Manhattan | $[0, \infty)$ | 0 |
+| Dissimilarities | Canberra | $[0, n^2]$ | 0 |
+| Dissimilarities | Bray-Curtis | $[0, 1]$ | 0 |
+| Dissimilarities | Frobenius | $[0, \infty)$ | 0 |
+| Similarities | Cosine | $[-1, 1]$ | 1 |
+| Similarities | Jaccard | $[0, 1]$ | 1 |
+| Similarities | Dice | $[0, 1]$ | 1 |
+| Similarities | Overlap | $[0, 1]$ | 1 |
+| Similarities | RV | $[0, 1]$ | 1 |
+| Pattern Similarities | Rank Agreement | $[0, 1]$ | 1 |
+| Pattern Similarities | Sign Agreement | $[0, 1]$ | 1 |
+
+### Edge Metrics
+
+| Metric | Range | Handles Zeros? | Preserves Sign? |
+|---|---|---|---|
+| `raw_difference` | $(-\infty, \infty)$ | Yes | Yes |
+| `absolute_difference` | $[0, \infty)$ | Yes | No |
+| `squared_difference` | $[0, \infty)$ | Yes | No |
+| `relative_difference` | $[0, 1]$ | NaN if both 0 | No |
+| `similarity_strength_index` | $(0, \infty)$ | Inf if $y = 0$ | No (ratio) |
+| `difference_index` | $(-\infty, \infty)$ | Inf if $y = 0$ | Yes |
+| `rank_difference` | $[0, n^2 - 1]$ | Yes | No |
+| `percentile_difference` | $[0, 1]$ | Yes | No |
+| `logarithmic_ratio` | $(-\infty, \infty)$ | Yes (via log1p) | Yes |
+| `standardized_weight_x` | $(-\infty, \infty)$ | Yes | Yes |
+| `standardized_weight_y` | $(-\infty, \infty)$ | Yes | Yes |
+| `standardized_score_inflation` | $(-\infty, \infty)$ | Inf/NaN if $z_y = 0$ | Yes |
+
+### Decision Guide
+
+| Goal | Metric(s) to Use |
+|---|---|
+| Quick overall similarity check | Pearson, Cosine, Bray-Curtis |
+| Identify the most different edges | Sort `edge_metrics` by `absolute_difference` |
+| Compare edge importance orderings | Spearman, Rank Agreement, `rank_difference` |
+| Check if structural roles changed | `centrality_correlations`, `centrality_differences` |
+| Assess global network structure | `network_metrics` (density, reciprocity, centralization) |
+| Statistical significance of differences | Pair with `permutation_test()` |
+
+## How to cite this article {.unnumbered}
+
+Saqr, M., & López-Pernas, S. (2026). *Comparing transition networks with the tna R package: Network, edge, and centrality differences*. tna. <https://doi.org/10.5281/zenodo.24581500> · [HTML](https://pak.dynasite.org/tna/articles/tna-model-comparison.html) · [PDF](https://pak.dynasite.org/tna/pdf/tna-model-comparison.pdf)
+
+## Additional Resources {.unnumbered}
+
+- [Dynalytics](https://dynasite.org/) --- a framework for the rigorous analytics of dynamical systems: the packages, tutorials, papers, and book chapters behind it.
+- [Package sites and articles](https://pak.dynasite.org/) --- documentation of the R packages of the Dynalytics framework, with their articles and tutorials.
+- [Nestimate](https://pak.dynasite.org/Nestimate/) --- dynamic, probabilistic, and higher-order network analysis in R ([CRAN](https://cran.r-project.org/package=Nestimate)).
+- [CarmNote TNA](https://carmstore.lacarm.com/#/note/tna) --- transition network analysis in a single HTML file that runs in the browser.
+
+CarmNote TNA is a self-contained JavaScript implementation of Transition Network Analysis (TNA) and its higher-order extensions delivered as a single HTML document. The software integrates computation, visualisation, user interaction, and analysis-state persistence within a single executable file that requires neither internet connectivity nor server-side infrastructure. All computation executes locally within the browser, allowing analyses to be created, distributed, reproduced, and preserved without external dependencies, software installation, or environment reconstruction. Network estimation is combined with resampling-based validation, group comparison, pattern mining, process mining and higher-order Markov models.
+
+
+## References {.unnumbered}
+
+- Bakeman, R., & Gottman, J. M. (1997). *Observing interaction: An introduction to sequential analysis* (2nd ed.). Cambridge University Press. <https://doi.org/10.1017/CBO9780511527685>
+- Davison, A. C., & Hinkley, D. V. (1997). *Bootstrap methods and their application*. Cambridge University Press. <https://doi.org/10.1017/CBO9780511802843>
+- Efron, B. (1979). Bootstrap methods: Another look at the jackknife. *The Annals of Statistics*, *7*(1), 1–26. <https://doi.org/10.1214/aos/1176344552>
+- Efron, B., & Tibshirani, R. (1986). Bootstrap methods for standard errors, confidence intervals, and other measures of statistical accuracy. *Statistical Science*, *1*(1), 54–75. <https://doi.org/10.1214/ss/1177013815>
+- Efron, B., & Tibshirani, R. J. (1994). *An introduction to the bootstrap*. Chapman & Hall/CRC. <https://doi.org/10.1201/9780429246593>
+- Helske, J., Helske, S., Saqr, M., López-Pernas, S., & Murphy, K. (2024). A modern approach to transition analysis and process mining with Markov models in education. In M. Saqr & S. López-Pernas (Eds.), *Learning analytics methods and tutorials* (pp. 381–427). Springer. <https://doi.org/10.1007/978-3-031-54464-4_12>
+- Lambiotte, R., Rosvall, M., & Scholtes, I. (2019). From networks to optimal higher-order models of complex systems. *Nature Physics*, *15*(4), 313–320. <https://doi.org/10.1038/s41567-019-0459-y>
+- Molenaar, I., & Järvelä, S. (2014). Sequential and temporal characteristics of self and socially regulated learning. *Metacognition and Learning*, *9*(2), 75–85. <https://doi.org/10.1007/s11409-014-9114-2>
+- Peeters, W., Saqr, M., & Viberg, O. (2020). Applying learning analytics to map students' self-regulated learning tactics in an academic writing course. In *Proceedings of the 28th International Conference on Computers in Education (ICCE 2020)* (pp. 245–254). Asia-Pacific Society for Computers in Education. <https://library.apsce.net/index.php/ICCE/article/view/3926>
+- Reimann, P. (2009). Time is precious: Variable- and event-centred approaches to process analysis in CSCL research. *International Journal of Computer-Supported Collaborative Learning*, *4*(3), 239–257. <https://doi.org/10.1007/s11412-009-9070-z>
+- Robert, P., & Escoufier, Y. (1976). A unifying tool for linear multivariate statistical methods: The RV-coefficient. *Journal of the Royal Statistical Society: Series C*, 25(3), 257--265.
+- Rosvall, M., Esquivel, A. V., Lancichinetti, A., West, J. D., & Lambiotte, R. (2014). Memory in network flows and its effects on spreading dynamics and community detection. *Nature Communications*, *5*, 4630. <https://doi.org/10.1038/ncomms5630>
+- Saqr, M., & López-Pernas, S. (2023). The temporal dynamics of online problem-based learning: Why and when sequence matters. *International Journal of Computer-Supported Collaborative Learning*, *18*(1), 11–37. <https://doi.org/10.1007/s11412-023-09385-1>
+- Saqr, M., López-Pernas, S., & Misiejuk, K. (2026). *Dynalytics: The birth of a framework for rigorous analytics of dynamical systems* [Preprint]. SSRN. <https://doi.org/10.2139/ssrn.6832584>
+- Saqr, M., López-Pernas, S., Törmänen, T., Kaliisa, R., Misiejuk, K., & Tikka, S. (2025). Transition network analysis: A novel framework for modeling, visualizing, and identifying the temporal patterns of learners and learning processes. In *Proceedings of the 15th International Learning Analytics and Knowledge Conference (LAK '25)* (pp. 351–361). ACM. <https://doi.org/10.1145/3706468.3706513>
+- Saqr, M., Nouri, J., & Fors, U. (2019). Time to focus on the temporal dimension of learning: A learning analytics study of the temporal patterns of students' interactions and self-regulation. *International Journal of Technology Enhanced Learning*, *11*(4), 398–412. <https://doi.org/10.1504/IJTEL.2019.102549>
+- Scholtes, I. (2017). When is a network a network? Multi-order graphical model selection in pathways and temporal networks. In *Proceedings of the 23rd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining* (pp. 1037–1046). ACM. <https://doi.org/10.1145/3097983.3098145>
+- Székely, G. J., Rizzo, M. L., & Bakirov, N. K. (2007). Measuring and testing dependence by correlation of distances. *The Annals of Statistics*, 35(6), 2769--2794.
+- Tikka, S., López-Pernas, S., & Saqr, M. (2025). tna: An R package for transition network analysis. *Applied Psychological Measurement*, *49*(6), 326–328. <https://doi.org/10.1177/01466216251348840>
+- van Borkulo, C. D., van Bork, R., Boschloo, L., Kossakowski, J. J., Tio, P., Schoevers, R. A., Borsboom, D., & Waldorp, L. J. (2023). Comparing network structures on three aspects: A permutation test. *Psychological Methods*, *28*(6), 1273–1285. <https://doi.org/10.1037/met0000476>
+- Package website: <https://sonsoles.me/tna/>
+

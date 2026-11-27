@@ -1,3 +1,25 @@
+# tna 1.5.12
+
+* `plot_mosaic()` of `group_tna` and `tna_data` objects gains `actor`, for
+  sequences nested in actors (sessions in students, students in teams). The
+  counts are then taken actor by actor, each residual is divided by the
+  square root of its design effect, and the subtitle reports the Rao-Scott
+  test (Rao & Scott, 1984), as in Nestimate's `mosaic_analysis(nested = TRUE)`.
+  Without `actor` the plot is unchanged.
+* New `mosaic_test()` returns the tests behind a mosaic as a data frame, one
+  row per test (or per cell with `level = "cells"`): Pearson's chi-square
+  next to four tests for sequences nested in actors (Rao-Scott,
+  Donner-Klar, Cochran-Mantel-Haenszel with actors as strata, and a GEE Wald
+  test), ported from Nestimate. A test that cannot run on the design gives
+  a row with the reason in `note`.
+* The `row` and `col` columns of the data of a `plot_mosaic()` plot now name
+  each tile's own group and state (they were in the wrong order; the drawn
+  plot was not affected).
+* Five tutorials are website articles, under "Tutorials", each with a PDF and
+  a DOI: a comprehensive tutorial, data preparation, model comparison, group
+  analysis, and clustering. "Resources" lists them with their references, and
+  the article pages carry Google Scholar tags.
+
 # tna 1.5.11
 
 * No change to the package code. The equivalence tests (`tests/equivalence/`,
