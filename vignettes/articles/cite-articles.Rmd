@@ -12,3 +12,5 @@ Saqr, M., & López-Pernas, S. (2026). *Group analysis of transition networks wit
 
 Saqr, M., & López-Pernas, S. (2026). *Discovering subgroups with sequence clustering and transition network analysis in the tna R package*. tna. <https://doi.org/10.5281/zenodo.24581489> · [HTML](tna-clustering.html) · [PDF](../pdf/tna-clustering.pdf)
 
+Saqr, M., & López-Pernas, S. (2026). *Transition network analysis of nested data with the tna R package: Resampling, permutation, and mosaic tests that respect the nesting*. tna. <https://doi.org/10.5281/zenodo.24608489> · [HTML](tna-nested-data.html) · [PDF](../pdf/tna-nested-data.pdf)
+

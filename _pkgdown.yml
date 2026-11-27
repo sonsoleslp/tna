@@ -189,6 +189,7 @@ articles:
       - articles/tna-model-comparison
       - articles/tna-group-analysis
       - articles/tna-clustering
+      - articles/tna-nested-data
   - title: Resources
     navbar: Resources
     desc: Every tutorial with its reference and PDF

@@ -22,7 +22,7 @@ vignette: >
 knitr::opts_chunk$set(fig.width = 8, fig.height = 6, out.width = "100%",
                       fig.align = "center", message = FALSE, warning = FALSE,
                       comment = "")
-options(scipen = 999999999, digits = 2)
+options(scipen = 9999, digits = 2)
 ```
 
 **Keywords:** group comparison; permutation test; bootstrap; transition network analysis; R
@@ -329,7 +329,7 @@ comp$centrality_differences
 ### Permutation Testing {#sec-permutation}
 
 ::: {.callout-note title="Nested data"}
-The tests in this tutorial treat every sequence as independent. When sequences are nested in a higher unit, such as several sessions per student or students in teams (the 2,000 students of `group_regulation_long` work in 200 teams of 10, recorded in `Group`), `bootstrap()`, `permutation_test()`, `estimate_cs()` and `reliability()` take an `actor` argument that resamples whole units instead, and `mosaic_test()` gives the tests of a mosaic that allow for the nesting. Their help pages, such as [`bootstrap()`](https://pak.dynasite.org/tna/reference/bootstrap.html) and [`mosaic_test()`](https://pak.dynasite.org/tna/reference/mosaic_test.html), show how.
+The tests in this tutorial treat every sequence as independent. When sequences are nested in a higher unit, such as several sessions per student or students in teams (the 2,000 students of `group_regulation_long` work in 200 teams of 10, recorded in `Group`), `bootstrap()`, `permutation_test()`, `estimate_cs()` and `reliability()` take an `actor` argument that resamples whole units instead, and `mosaic_test()` gives the tests of a mosaic that allow for the nesting. Their help pages, such as [`bootstrap()`](https://pak.dynasite.org/tna/reference/bootstrap.html) and [`mosaic_test()`](https://pak.dynasite.org/tna/reference/mosaic_test.html), show how, and the tutorial [*Transition network analysis of nested data with the tna R package*](https://pak.dynasite.org/tna/articles/tna-nested-data.html) works through a complete example.
 :::
 
 #### Why Permutation Tests?

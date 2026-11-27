@@ -22,7 +22,7 @@ vignette: >
 knitr::opts_chunk$set(fig.width = 8, fig.height = 6, out.width = "100%",
                       fig.align = "center", message = FALSE, warning = FALSE,
                       comment = "")
-options(scipen = 999999999, digits = 2)
+options(scipen = 9999, digits = 2)
 ```
 
 **Keywords:** data preparation; event logs; sessions; sequence data; transition network analysis; R

@@ -33,7 +33,7 @@ more details on TNA.
 
 ### Tutorials
 
-Five in-depth tutorials cover the main features of `tna`. Each one is an
+Six in-depth tutorials cover the main features of `tna`. Each one is an
 article on the package website with a PDF and a DOI, and the
 [Resources](https://pak.dynasite.org/tna/articles/cite-articles.html)
 page gives the reference to cite.
@@ -61,6 +61,11 @@ page gives the reference to cite.
     package](https://pak.dynasite.org/tna/articles/tna-clustering.html)
     · [PDF](https://pak.dynasite.org/tna/pdf/tna-clustering.pdf) ·
     [doi:10.5281/zenodo.24581489](https://doi.org/10.5281/zenodo.24581489)
+6.  [Transition network analysis of nested data with the tna R package:
+    Resampling, permutation, and mosaic tests that respect the
+    nesting](https://pak.dynasite.org/tna/articles/tna-nested-data.html)
+    · [PDF](https://pak.dynasite.org/tna/pdf/tna-nested-data.pdf) ·
+    [doi:10.5281/zenodo.24608489](https://doi.org/10.5281/zenodo.24608489)
 
 ### Vignettes
 

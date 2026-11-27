@@ -1,3 +1,12 @@
+# tna 1.5.16
+
+* New tutorial: *Transition network analysis of nested data with the tna R
+  package*, on vibe-coding sessions nested in projects (data read from their
+  Zenodo record): bootstrap, centrality stability, split-half reliability,
+  permutation tests and the mosaic test with and without `actor`. PDF and
+  Zenodo DOI as for the other tutorials.
+* The "Nested data" box of the five tutorials links to it.
+
 # tna 1.5.15
 
 * The README example follows the main workflow: `prepare_data()`, `tna()`,
