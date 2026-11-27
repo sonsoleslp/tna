@@ -106,6 +106,31 @@ alphabet is easy to estimate and may still be the wrong description of the
 data. Stability is not validity.
 }
 
+\section{Diagnostics}{
+
+
+The curve is fitted against the number of units, which stands in for the
+information each resample carries. That substitution is exact only when
+units contribute comparable numbers of transitions. When they do not, the
+smallest retention fraction draws a highly variable amount of data and its
+q95 is inflated more than the larger fractions', so the fitted sample-size
+exponent steepens away from \eqn{-1/2}. In simulation, holding the chain,
+the number of units and the total data fixed and varying only the spread of
+unit lengths, the fitted exponent moves from \eqn{-0.51} when units are
+equal to \eqn{-1.06} at a coefficient of variation of 1.6 and \eqn{-1.56}
+at 2.2, while the same curve fitted against each resample's realised
+transition count stays near \eqn{-1/2} throughout.
+
+\code{mass_cv} reports the spread at the smallest fraction and a warning is
+given above 0.4. It most often bites when \code{actor} aggregates very unequal
+numbers of sequences per actor: a dataset of 429 sequences nested in 34
+actors gave 0.89 and an exponent of \eqn{-0.81}, where the same sequences
+resampled individually gave 0.14 and \eqn{-0.52}. Checking the reported
+exponent against \eqn{-1/2} is the general form of this test, and the
+number of units is not what governs it: 34 equal-sized units recover
+\eqn{-0.49}.
+}
+
 \section{Validation}{
 
 
@@ -221,6 +246,8 @@ Validation functions:
 \code{\link[=bootstrap]{bootstrap()}},
 \code{\link[=deprune]{deprune()}},
 \code{\link[=estimate_cs]{estimate_cs()}},
+\code{\link[=maat_cost]{maat_cost()}},
+\code{\link[=maat_merges]{maat_merges()}},
 \code{\link[=markov_order]{markov_order()}},
 \code{\link[=permutation_test]{permutation_test()}},
 \code{\link[=permutation_test.group_tna]{permutation_test.group_tna()}},

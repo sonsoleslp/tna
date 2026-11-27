@@ -63,3 +63,28 @@ test_that("maat returns a usable table", {
   expect_true(all(a$table$units_needed <= a$table$units_upper))
   expect_equal(nrow(a$table), 2L)
 })
+
+test_that("maat reports the spread of realised data per resample", {
+  r <- maat(tna(engagement), tna(coarsen(engagement, "Active")), iter = 30)
+  expect_true(is.numeric(r$mass_cv) && length(r$mass_cv) == 1L)
+  expect_gte(r$mass_cv, 0)
+  # engagement's sequences are all the same length, so there is no spread
+  expect_lt(r$mass_cv, 0.4)
+})
+
+test_that("maat warns when the units carry very unequal amounts of data", {
+  set.seed(5)
+  # 60 sequences whose usable lengths differ by orders of magnitude: the
+  # shortest contribute one transition, the longest the full row
+  w <- as.data.frame(matrix(sample(c("a", "b", "c"), 60 * 40, TRUE), 60, 40))
+  keep <- pmax(2L, round(stats::rgamma(60, shape = 0.35, scale = 60)))
+  for (i in seq_len(60)) {
+    if (keep[i] < ncol(w)) w[i, (keep[i] + 1L):ncol(w)] <- NA
+  }
+  coarse <- w
+  coarse[] <- lapply(coarse, function(x) ifelse(is.na(x), NA, ifelse(x == "a", "a", "bc")))
+  expect_warning(
+    maat(tna(w), tna(coarse), iter = 60),
+    "vary too much in length"
+  )
+})

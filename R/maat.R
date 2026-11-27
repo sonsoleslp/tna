@@ -29,6 +29,29 @@
 #' alphabet is easy to estimate and may still be the wrong description of the
 #' data. Stability is not validity.
 #'
+#' @section Diagnostics:
+#'
+#' The curve is fitted against the number of units, which stands in for the
+#' information each resample carries. That substitution is exact only when
+#' units contribute comparable numbers of transitions. When they do not, the
+#' smallest retention fraction draws a highly variable amount of data and its
+#' q95 is inflated more than the larger fractions', so the fitted sample-size
+#' exponent steepens away from \eqn{-1/2}. In simulation, holding the chain,
+#' the number of units and the total data fixed and varying only the spread of
+#' unit lengths, the fitted exponent moves from \eqn{-0.51} when units are
+#' equal to \eqn{-1.06} at a coefficient of variation of 1.6 and \eqn{-1.56}
+#' at 2.2, while the same curve fitted against each resample's realised
+#' transition count stays near \eqn{-1/2} throughout.
+#'
+#' `mass_cv` reports the spread at the smallest fraction and a warning is
+#' given above 0.4. It most often bites when `actor` aggregates very unequal
+#' numbers of sequences per actor: a dataset of 429 sequences nested in 34
+#' actors gave 0.89 and an exponent of \eqn{-0.81}, where the same sequences
+#' resampled individually gave 0.14 and \eqn{-0.52}. Checking the reported
+#' exponent against \eqn{-1/2} is the general form of this test, and the
+#' number of units is not what governs it: 34 equal-sized units recover
+#' \eqn{-0.49}.
+#'
 #' @section Validation:
 #'
 #' Each layer has been checked against an independent implementation where
@@ -262,7 +285,31 @@ maat.tna <- function(x, ..., target = 0.05,
     Map(function(cn, k) maat_curve(cn, k, fractions, iter),
         counts, ks)
   )
-  maat_fit(curves, target, calibrate, models, ks)
+  out <- maat_fit(curves, target, calibrate, models, ks)
+
+  # The fit regresses the distance on the UNIT count. That is a proxy for the
+  # information each resample carries, and an exact one only when units
+  # contribute comparable numbers of transitions. Where they do not, the
+  # smallest retention fraction draws a wildly variable amount of data, its
+  # q95 is inflated more than that of the larger fractions, and the fitted
+  # sample-size exponent steepens away from the -1/2 the derivation predicts.
+  # The spread of realised transitions at the smallest fraction measures
+  # exactly this, and costs nothing since the resampling has already been done.
+  smallest <- curves$units == min(curves$units)
+  out$mass_cv <- max(curves$mass_cv[smallest], na.rm = TRUE)
+  if (is.finite(out$mass_cv) && out$mass_cv > 0.4) {
+    warning_(c(
+      "The units vary too much in length for the sample-size exponent to be
+       read: at the smallest retention fraction the transitions drawn have a
+       coefficient of variation of {.val {round(out$mass_cv, 2)}}.",
+      `!` = "The fitted exponent is {.val {round(out$coefficients[['units']], 2)}}
+             against the {.val {-0.5}} expected, and the unit counts should not
+             be quoted.",
+      i = "This is usual when {.arg actor} aggregates very unequal numbers of
+           sequences per actor."
+    ))
+  }
+  out
 }
 
 # Per-unit transition counts, flattened to k * k columns. A missing state
@@ -325,12 +372,22 @@ maat_curve <- function(cn, k, fractions, iter) {
   full <- as_m(colSums(u))
   do.call(rbind, lapply(fractions, function(f) {
     n <- max(2L, round(n_units * f))
-    d <- vapply(seq_len(iter), function(i) {
-      maat_tv(full, as_m(colSums(u[sample.int(n_units, n), , drop = FALSE])))
-    }, numeric(1L))
+    # Each resample's realised transition count is kept alongside its
+    # distance. The curve is fitted against the UNIT count, which is a good
+    # proxy for the information drawn only while units are of comparable
+    # size; `mass_cv` below measures that and is what warns when they are
+    # not. See the Diagnostics section of maat().
+    m <- vapply(seq_len(iter), function(i) {
+      s <- sample.int(n_units, n)
+      sub <- colSums(u[s, , drop = FALSE])
+      c(maat_tv(full, as_m(sub)), sum(sub))
+    }, numeric(2L))
+    d <- m[1L, ]
+    mass <- m[2L, ]
     data.frame(
       k = k, d = maat_d(full), units = n, units_total = n_units,
-      q95 = unname(stats::quantile(d, 0.95, na.rm = TRUE))
+      q95 = unname(stats::quantile(d, 0.95, na.rm = TRUE)),
+      mass_cv = if (mean(mass) > 0) stats::sd(mass) / mean(mass) else NA_real_
     )
   }))
 }

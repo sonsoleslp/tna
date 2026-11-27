@@ -23,6 +23,8 @@ Validation functions:
 \code{\link[=deprune]{deprune()}},
 \code{\link[=estimate_cs]{estimate_cs()}},
 \code{\link[=maat]{maat()}},
+\code{\link[=maat_cost]{maat_cost()}},
+\code{\link[=maat_merges]{maat_merges()}},
 \code{\link[=markov_order]{markov_order()}},
 \code{\link[=permutation_test]{permutation_test()}},
 \code{\link[=permutation_test.group_tna]{permutation_test.group_tna()}},
