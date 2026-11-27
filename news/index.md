@@ -1,5 +1,12 @@
 # Changelog
 
+## tna 1.5.14
+
+- The README’s Resources section is reorganised: the five tutorials with
+  their PDF and DOI, the vignettes, the book chapters as references,
+  Dynalytics and related R packages, and the ways to run TNA without
+  code (CarmNote TNA, the Shiny app, JTNA).
+
 ## tna 1.5.13
 
 - The tutorials cite the concept DOI of their Zenodo record, which

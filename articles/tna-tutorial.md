@@ -47,7 +47,7 @@ reported or refuted based on a rigorous statistical test matching the
 claims.
 
 This tutorial demonstrates the complete TNA workflow using the `tna` R
-package (version 1.5.13), starting from raw long-format event logs — the
+package (version 1.5.14), starting from raw long-format event logs — the
 kind of data typically exported from log files, coded interaction data,
 or learning management systems. We use the built-in
 `group_regulation_long` dataset, which contains coded collaborative
