@@ -326,7 +326,10 @@ pages, such as
 [`bootstrap()`](https://pak.dynasite.org/tna/reference/bootstrap.html)
 and
 [`mosaic_test()`](https://pak.dynasite.org/tna/reference/mosaic_test.html),
-show how.
+show how, and the tutorial [*Transition network analysis of nested data
+with the tna R
+package*](https://pak.dynasite.org/tna/articles/tna-nested-data.html)
+works through a complete example.
 
 ### Why Permutation Testing Is Essential for Clusters
 

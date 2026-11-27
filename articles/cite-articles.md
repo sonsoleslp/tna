@@ -29,3 +29,10 @@ sequence clustering and transition network analysis in the tna R
 package*. tna. <https://doi.org/10.5281/zenodo.24581489> ·
 [HTML](https://sonsoles.me/tna/articles/tna-clustering.md) ·
 [PDF](https://sonsoles.me/tna/pdf/tna-clustering.pdf)
+
+Saqr, M., & López-Pernas, S. (2026). *Transition network analysis of
+nested data with the tna R package: Resampling, permutation, and mosaic
+tests that respect the nesting*. tna.
+<https://doi.org/10.5281/zenodo.24608489> ·
+[HTML](https://sonsoles.me/tna/articles/tna-nested-data.md) ·
+[PDF](https://sonsoles.me/tna/pdf/tna-nested-data.pdf)

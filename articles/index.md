@@ -37,6 +37,9 @@ In-depth tutorials, each with a PDF and a DOI
 - [Discovering subgroups with sequence clustering and transition network
   analysis in the tna R
   package](https://sonsoles.me/tna/articles/tna-clustering.md):
+- [Transition network analysis of nested data with the tna R package:
+  Resampling, permutation, and mosaic tests that respect the
+  nesting](https://sonsoles.me/tna/articles/tna-nested-data.md):
 
 ### Resources
 
