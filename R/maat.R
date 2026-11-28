@@ -57,7 +57,7 @@
 #' Each layer has been checked against an independent implementation where
 #' one exists, and against a closed form where one does not.
 #'
-#' * **Transition counting** reproduces [TraMineR::seqtrate()] exactly
+#' * **Transition counting** reproduces `TraMineR::seqtrate()` exactly
 #'   (maximum absolute difference 0) on three empirical datasets.
 #' * **Resampling** agrees with `boot::boot()` on the 95th percentile of the
 #'   same statistic to within 2%.

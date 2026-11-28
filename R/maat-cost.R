@@ -295,9 +295,10 @@ maat_merges.tna <- function(x, actor = NULL, max_divergence = 0.15,
   p <- counts / pmax(rowSums(counts), 1)
   pi <- rowSums(counts) / sum(counts)
   d0 <- maat_d(counts)
-  rows <- utils::combn(k, 2L)
-  out <- do.call(rbind, lapply(seq_len(ncol(rows)), function(m) {
-    i <- rows[1L, m]; j <- rows[2L, m]
+  # every unordered pair, without reaching outside base
+  rows <- which(upper.tri(diag(k)), arr.ind = TRUE)
+  out <- do.call(rbind, lapply(seq_len(nrow(rows)), function(m) {
+    i <- rows[m, 1L]; j <- rows[m, 2L]
     map <- stats::setNames(states, states)
     map[c(i, j)] <- paste(states[i], states[j], sep = "+")
     g <- factor(map[states], levels = unique(map[states]))

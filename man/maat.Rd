@@ -137,7 +137,7 @@ number of units is not what governs it: 34 equal-sized units recover
 Each layer has been checked against an independent implementation where
 one exists, and against a closed form where one does not.
 \itemize{
-\item \strong{Transition counting} reproduces \code{\link[TraMineR:seqtrate]{TraMineR::seqtrate()}} exactly
+\item \strong{Transition counting} reproduces \code{TraMineR::seqtrate()} exactly
 (maximum absolute difference 0) on three empirical datasets.
 \item \strong{Resampling} agrees with \code{boot::boot()} on the 95th percentile of the
 same statistic to within 2\%.
