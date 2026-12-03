@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">tna</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.16</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.17</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -58,6 +58,11 @@
       <small>Source: <a href="https://github.com/sonsoleslp/tna/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.5.17" id="tna-1517">tna 1.5.17<a class="anchor" aria-label="anchor" href="#tna-1517"></a></h2>
+<ul><li>
+<code><a href="../reference/centralities.html">centralities()</a></code> warns (class <code>tna_warning_diffusion</code>) when <code>Diffusion</code> does not vary across the states and is therefore <code>NaN</code>, as in a relative model with <code>loops = TRUE</code>. <code><a href="../reference/estimate_centrality_stability.html">estimate_cs()</a></code> and <code><a href="../reference/permutation_test.html">permutation_test()</a></code> warn once for the observed networks, not for every resample. The values are unchanged.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.5.16" id="tna-1516">tna 1.5.16<a class="anchor" aria-label="anchor" href="#tna-1516"></a></h2>
 <ul><li>New tutorial: <em>Transition network analysis of nested data with the tna R package</em>, on vibe-coding sessions nested in projects (data read from their Zenodo record): bootstrap, centrality stability, split-half reliability, permutation tests and the mosaic test with and without <code>actor</code>. PDF and Zenodo DOI as for the other tutorials.</li>
