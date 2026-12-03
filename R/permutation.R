@@ -338,8 +338,12 @@ permutation_test_ <- function(x, y, adjust, iter, paired, level,
       trans_perm_y, type, scaling, a, params
     )
     if (include_centralities) {
-      cent_perm_x <- centralities(weights_perm_x, measures = measures, ...)
-      cent_perm_y <- centralities(weights_perm_y, measures = measures, ...)
+      cent_perm_x <- muffle_constant_diffusion(
+        centralities(weights_perm_x, measures = measures, ...)
+      )
+      cent_perm_y <- muffle_constant_diffusion(
+        centralities(weights_perm_y, measures = measures, ...)
+      )
       cent_diffs_perm[i, , ] <- as.matrix(
         cent_perm_x[, -1L] - cent_perm_y[, -1L]
       )

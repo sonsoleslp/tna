@@ -33,7 +33,8 @@
 #'     they easily exceed `1e30`). When the raw values are equal for every
 #'     state, for example in a relative transition network with
 #'     `loops = TRUE` where every row sums to one, the normalized values are
-#'     `NaN`: the measure does not distinguish the states.
+#'     `NaN` and a warning of class `tna_warning_diffusion` is given: the
+#'     measure does not distinguish the states.
 #'   * `Clustering`: Signed clustering coefficient of Zhang and Horvath (2005)
 #'     based on the symmetric adjacency matrix (sum of the adjacency matrix
 #'     and its transpose). It measures the degree to which nodes tend to
@@ -80,7 +81,7 @@
 #' centralities(model)
 #'
 #' # Centrality measures including loops in the network
-#' centralities(model, loops = TRUE)
+#' centralities(model, loops = TRUE, measures = c("OutStrength", "InStrength"))
 #'
 #' # Centrality measures normalized
 #' centralities(model, normalize = TRUE)
@@ -126,7 +127,8 @@ centralities.matrix <- function(x, loops = FALSE, normalize = FALSE,
 #' @param x An adjacency `matrix` of a directed weighted graph.
 #' @inheritParams centralities
 #' @noRd
-centralities_ <- function(x, loops, normalize, invert, measures) {
+centralities_ <- function(x, loops, normalize, invert, measures,
+                          warn = TRUE) {
   check_flag(loops)
   check_flag(normalize)
   check_flag(invert)
@@ -151,6 +153,9 @@ centralities_ <- function(x, loops, normalize, invert, measures) {
     # Raw diffusion grows with powers of the weights, so it is always scaled
     out$Diffusion <- ranger(out$Diffusion)
   }
+  if (warn && "Diffusion" %in% measures) {
+    warn_constant_diffusion(measures_out$Diffusion, out$Diffusion)
+  }
   # Diffusion and BetweennessRSP return unnamed vectors: name the states
   # from the weight matrix, not from the first measure computed
   rn <- ifelse_(is.null(rownames(x)), rownames(out), rownames(x))
@@ -160,6 +165,41 @@ centralities_ <- function(x, loops, normalize, invert, measures) {
   structure(
     out,
     class = c("tna_centralities", "tbl_df", "tbl", "data.frame")
+  )
+}
+
+#' Warn When Diffusion Centrality Cannot Be Normalized
+#'
+#' Finite raw values that do not vary across the states have no min-max
+#' normalization, so the normalized values are `NaN`.
+#'
+#' @param raw A `numeric` vector of raw diffusion centralities.
+#' @param scaled A `numeric` vector of normalized diffusion centralities.
+#' @noRd
+warn_constant_diffusion <- function(raw, scaled) {
+  if (all(is.finite(raw)) && all(is.nan(scaled))) {
+    warning_(
+      c(
+        "{.val Diffusion} does not vary across the states, so it cannot be
+         normalized and is {.val NaN} for every state.",
+        `i` = "This is always the case for a relative transition model
+               with {.code loops = TRUE}; use {.code loops = FALSE}."
+      ),
+      class = "tna_warning_diffusion"
+    )
+  }
+}
+
+#' Evaluate an Expression Without Repeating the Constant Diffusion Warning
+#'
+#' For resampling loops: the warning is given once for the observed networks.
+#'
+#' @param expr An expression to evaluate.
+#' @noRd
+muffle_constant_diffusion <- function(expr) {
+  withCallingHandlers(
+    expr,
+    tna_warning_diffusion = function(w) invokeRestart("muffleWarning")
   )
 }
 
@@ -426,7 +466,8 @@ estimate_cs.tna <- function(x, loops = FALSE, normalize = FALSE, invert = TRUE,
           loops = loops,
           invert = invert,
           normalize = normalize,
-          measures = measures
+          measures = measures,
+          warn = FALSE
         )
         sds_sub <- centralities_sub |>
           dplyr::summarize(

@@ -191,21 +191,69 @@ test_that("normalizing diffusion leaves the other measures unchanged", {
 test_that("diffusion is NaN when it does not vary across the states", {
   # Rows of a relative model sum to one, so with loops diffusion is constant
   model <- tna(group_regulation)
-  cent <- centralities(model, loops = TRUE, measures = "Diffusion")
+  expect_warning(
+    cent <- centralities(model, loops = TRUE, measures = "Diffusion"),
+    class = "tna_warning_diffusion"
+  )
   expect_true(all(is.nan(cent$Diffusion)))
+})
+
+test_that("constant diffusion warns for a matrix and with normalize = TRUE", {
+  weights <- tna(group_regulation)$weights
+  expect_warning(
+    centralities(weights, loops = TRUE, measures = "Diffusion"),
+    class = "tna_warning_diffusion"
+  )
+  expect_warning(
+    centralities(weights, loops = TRUE, normalize = TRUE,
+                 measures = c("InStrength", "Diffusion")),
+    class = "tna_warning_diffusion"
+  )
+})
+
+test_that("diffusion that varies gives no warning", {
+  expect_no_warning(
+    centralities(tna(group_regulation), measures = "Diffusion")
+  )
+  expect_no_warning(
+    centralities(ftna(group_regulation), loops = TRUE, measures = "Diffusion")
+  )
+  expect_no_warning(
+    centralities(tna(group_regulation), loops = TRUE, measures = "InStrength")
+  )
+})
+
+test_that("resampling warns once about a constant diffusion", {
+  model <- tna(group_regulation[1:200, ])
+  set.seed(1)
+  conditions <- testthat::capture_warnings(
+    estimate_cs(model, loops = TRUE, measures = c("InStrength", "Diffusion"),
+                iter = 5, drop_prop = c(0.3, 0.6))
+  )
+  expect_length(grep("Diffusion", conditions), 1L)
+  group <- rep(c("a", "b"), each = 1000)
+  models <- group_tna(group_regulation, group = group)
+  set.seed(2)
+  conditions <- testthat::capture_warnings(
+    permutation_test(models$a, models$b, iter = 5, measures = "Diffusion",
+                     loops = TRUE)
+  )
+  # One for each of the two observed networks, none for the permutations
+  expect_length(grep("Diffusion", conditions), 2L)
 })
 
 test_that("case-dropping handles a constant normalized diffusion", {
   model <- tna(group_regulation[1:200, ])
   set.seed(1)
-  expect_no_error(
+  expect_warning(
     stab <- estimate_cs(
       model,
       loops = TRUE,
       measures = c("InStrength", "Diffusion"),
       iter = 5,
       drop_prop = c(0.3, 0.6)
-    )
+    ),
+    class = "tna_warning_diffusion"
   )
   expect_named(stab, "InStrength")
 })

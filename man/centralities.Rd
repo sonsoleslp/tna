@@ -75,7 +75,8 @@ values grow with powers of the edge weights (for a frequency model
 they easily exceed \code{1e30}). When the raw values are equal for every
 state, for example in a relative transition network with
 \code{loops = TRUE} where every row sums to one, the normalized values are
-\code{NaN}: the measure does not distinguish the states.
+\code{NaN} and a warning of class \code{tna_warning_diffusion} is given: the
+measure does not distinguish the states.
 \item \code{Clustering}: Signed clustering coefficient of Zhang and Horvath (2005)
 based on the symmetric adjacency matrix (sum of the adjacency matrix
 and its transpose). It measures the degree to which nodes tend to
@@ -91,7 +92,7 @@ model <- tna(group_regulation)
 centralities(model)
 
 # Centrality measures including loops in the network
-centralities(model, loops = TRUE)
+centralities(model, loops = TRUE, measures = c("OutStrength", "InStrength"))
 
 # Centrality measures normalized
 centralities(model, normalize = TRUE)

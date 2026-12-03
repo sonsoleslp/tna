@@ -1,3 +1,10 @@
+# tna 1.5.17
+
+* `centralities()` warns (class `tna_warning_diffusion`) when `Diffusion` does
+  not vary across the states and is therefore `NaN`, as in a relative model
+  with `loops = TRUE`. `estimate_cs()` and `permutation_test()` warn once for
+  the observed networks, not for every resample. The values are unchanged.
+
 # tna 1.5.16
 
 * New tutorial: *Transition network analysis of nested data with the tna R
